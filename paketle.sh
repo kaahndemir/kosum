@@ -6,5 +6,5 @@ AD=yapay-zeka-kulubu; rm -rf cikti; mkdir -p cikti/$AD; cp paket/* cikti/$AD/; r
 tar -czf $AD.tar.gz $AD; OZET=$(openssl dgst -sha256 $AD.tar.gz | awk '{print $NF}'); zip -q -X -r $AD.zip $AD; rm -r $AD
 # Tek satırlık kurulum betikleri yalnız bu paketin özetini kabul eder.
 for f in kur.sh kur.ps1; do sed -e "s/@SURUM@/$SURUM/" -e "s/@OZET@/$OZET/" ../paket/$f > $f; ! grep -q '@SURUM@\|@OZET@' $f; done
-for f in *; do printf '%s  %s\n' "$(openssl dgst -sha256 "$f" | awk '{print $NF}')" "$f"; done > SHA256SUMS
+for f in kur.sh kur.ps1 $AD.tar.gz $AD.zip; do printf '%s  %s\n' "$(openssl dgst -sha256 "$f" | awk '{print $NF}')" "$f"; done > SHA256SUMS
 ls -l

@@ -29,6 +29,8 @@ jobs:
         run: bash paketle.sh ${SURUM:+"$SURUM"}
         env:
           SURUM: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
+      - name: Özetleri denetle
+        run: cd cikti && sha256sum -c SHA256SUMS
       - uses: actions/upload-artifact@v7
         with:
           name: paket
@@ -122,7 +124,6 @@ jobs:
           path: cikti
       - name: Yayını oluştur
         run: |
-          (cd cikti && sha256sum -c SHA256SUMS)
           gh release create "$GITHUB_REF_NAME" cikti/* --verify-tag --title "$GITHUB_REF_NAME" --notes-file .github/yayin-notu.md --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
