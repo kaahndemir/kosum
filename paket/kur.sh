@@ -17,9 +17,42 @@ indir(){
   elif var wget; then wget -q --tries=3 -O "$2" "$1"
   else dur "İndirmek için curl ya da wget gerekli."; fi
 }
+# Program başka diske (ortak olabilir) kurulunca kullanılan denetim. Kurulum ve ev klasöründeki başlatıcı aynısını kullanır.
+# ust_guvenli: üstteki her klasör sana ya da root'a ait, herkese açıksa yapışkan bitli olmalı; yoksa başkası altındakini adıyla değiştirebilir.
+# guvenli: klasörün ve içindeki kosum dosyasının yalnız sana ait ve başkasına yazmaya kapalı olması da şart. $1 bağsız tam yol.
+IFS= read -r -d '' DENETIM <<'SON' || true
+ust_guvenli(){
+  x=$1
+  while [ "$x" != / ]; do
+    x=$(dirname "$x")
+    [ -n "$(find "$x" -prune \( -user "$(id -u)" -o -user 0 \) \( -perm -1000 -o \( ! -perm -020 ! -perm -002 \) \))" ] || return 1
+  done
+}
+yalniz_senin(){ [ -O "$1" ] && [ -z "$(find "$1" -prune \( -perm -020 -o -perm -002 \))" ]; }
+guvenli(){ yalniz_senin "$1" && yalniz_senin "$1/kosum" && ust_guvenli "$1"; }
+SON
+eval "$DENETIM"
+# Komut ve menü doğrudan diğer diske gitmesin: ev klasöründe duran bu dosya önce orayı denetler. $2 son satırdır.
+baslatici_yaz(){
+  {
+    printf '%s\n' '#!/bin/sh' '# Program başka diskte duruyor. O disk ortak olabilir: başkasının koyduğu dosya çalıştırılmasın.'
+    printf '%s' "$DENETIM"
+    cat <<'SON'
+hata(){
+  echo "$1" >&2
+  if [ ! -t 2 ]; then notify-send "Koşum" "$1" 2>/dev/null || zenity --error --text="$1" 2>/dev/null; fi
+  exit 1
+}
+D=$(cd "$HOME/.kosum/program" 2>/dev/null && pwd -P) && [ -e "$D/kosum" ] || hata "Koşum'un klasörü bulunamadı. Kurulum satırını yeniden çalıştır."
+guvenli "$D" || hata "Koşum açılmadı: $D klasörü yalnız sana ait değil. Kurulum satırını yeniden çalıştır."
+SON
+    printf '%s\n' "$2"
+  } > "$1.yeni"
+  chmod 755 "$1.yeni"; mv -f "$1.yeni" "$1"
+}
 # İndirme yarıda kesilirse yarım betik çalışmasın diye her şey bu işlevin içinde.
 kur(){
-  local SISTEM MIMARI KOK D HEDEF KOMUT MENU UYG B SURUMU P H E A ERISIM=1 KABUK=.bashrc
+  local SISTEM MIMARI KOK D HEDEF UST KOMUT ACAN DISK=0 MENU UYG BASLAT="$HOME/.kosum/baslatici" B SURUMU P H E A ERISIM=1 KABUK=.bashrc
   SISTEM=$(uname -s); MIMARI=$(uname -m); KOK="$HOME/.kosum/program"; KOMUT="$HOME/.local/bin/kosum"; MENU="$HOME/.local/share/applications"; UYG="$HOME/Applications/$AD.app"
   if [ "$(id -u)" = 0 ]; then
     [ "$SISTEM" = Linux ] || dur "Mac'te sudo kullanma."
@@ -35,21 +68,26 @@ kur(){
       D="${KOSUM_KLASOR%/}/kosum-program"
     elif [ -L "$KOK" ]; then
       HEDEF=$(readlink "$KOK")
-      # Bağın gösterdiği disk silinmiş olabilir; üst klasör duruyorsa oraya yeniden kurulur.
-      if [ -d "$(dirname "$HEDEF")" ] && [ -w "$(dirname "$HEDEF")" ]; then D="$HEDEF"; fi
+      # Bağın gösterdiği disk silinmiş ya da orayı başkası almış olabilir; yalnız güvenliyse oraya yeniden kurulur.
+      UST=$(dirname "$HEDEF")
+      if [ -d "$UST" ] && [ -w "$UST" ] && { [ ! -e "$HEDEF" ] || [ -O "$HEDEF" ]; } && ust_guvenli "$(cd "$UST" && pwd -P)/x"; then D="$HEDEF"; fi
     fi
   fi
 
   if [ "${1:-}" = kaldir ]; then
     eski_kapat "$KOK" "$KOMUT"; uygulama_kapat "$SISTEM" "$KOK" "$UYG"
     if [ -L "$KOK" ]; then
-      HEDEF=$(readlink "$KOK"); case "$HEDEF" in */kosum-program) rm -rf "$HEDEF";; esac; rm -f "$KOK"
+      HEDEF=$(readlink "$KOK"); eski_sil "$HEDEF"; rm -f "$KOK"
     else rm -rf "$KOK"; fi
     rm -f "$KOMUT"
+    if [ "$ERISIM" = 1 ]; then rm -f "$BASLAT"; fi
     if [ "$SISTEM" = Darwin ]; then rm -rf "$UYG"; else rm -f "$MENU/org.derlem.kosum.desktop" "$MENU/kosum.desktop"; fi
     echo "Kaldırıldı."; if [ "$ERISIM" = 1 ]; then echo "Sohbetlerin $HOME/.kosum klasöründe duruyor."; fi
     return 0
   fi
+
+  # Bağ kalmış ama gösterdiği yer kullanılamıyor (disk temizlenmiş, başka bilgisayar): ev klasörüne kurulur.
+  if [ "$D" = "$KOK" ] && [ -L "$KOK" ]; then echo "Eski program klasörü kullanılamıyor, ev klasörüne kuruluyor."; rm -f "$KOK"; fi
 
   case "$SISTEM/$MIMARI" in
     Linux/x86_64) P=linux-x64; E=linux-x64; grep -qw avx2 /proc/cpuinfo || P=linux-x64-baseline;;
@@ -103,7 +141,12 @@ kur(){
 
   if [ "$ERISIM" = 1 ]; then mkdir -p "$HOME/.kosum"; chmod 700 "$HOME/.kosum"; fi
   mkdir -p "$D" "$(dirname "$KOMUT")"
-  if [ "$D" != "$KOK" ]; then { [ -O "$D" ] && [ ! -L "$D" ]; } || dur "$D klasörü sana ait değil, başka bir yer seç."; chmod 700 "$D"; fi
+  if [ "$D" != "$KOK" ]; then
+    DISK=1
+    { [ -O "$D" ] && [ ! -L "$D" ]; } || dur "$D klasörü sana ait değil, başka bir yer seç."
+    chmod 700 "$D"
+    ust_guvenli "$(cd "$D" && pwd -P)" || dur "$D güvenli değil: üstündeki bir klasörü başkası değiştirebiliyor. Başka bir yer seç."
+  fi
   # Yarıda kalmış eski denemelerin artığı
   find "$D" -maxdepth 1 -name '.kur.*' -mmin +60 -exec rm -rf {} + 2>/dev/null || true
   # Her şey önce programın yanında hazırlanır: indirme kesilir ya da disk dolarsa çalışan kurulum bozulmaz.
@@ -149,7 +192,7 @@ kur(){
   echo "$SURUMU" > "$S/surum"; echo "$ARAC" > "$S/opencode-surum"
 
   if [ "$SISTEM" = Darwin ]; then
-    mac_hazirla "$ELK" "$UYG" "$B" "$S" "$SURUMU"
+    mac_hazirla "$ELK" "$UYG" "$B" "$S" "$SURUMU" "$DISK"
   elif [ "$ELK" = indir ]; then
     mv "$S/e" "$S/electron"; chmod 755 "$S/electron/electron"
   elif [ "$ELK" = bag ]; then ln -s /opt/kosum/electron "$S/electron"; fi
@@ -178,17 +221,20 @@ kur(){
     mkdir -p "$(dirname "$KOK")"
     if [ -L "$KOK" ]; then
       HEDEF=$(readlink "$KOK")
-      if [ "$HEDEF" != "$D" ]; then case "$HEDEF" in */kosum-program) rm -rf "$HEDEF";; esac; fi
+      if [ "$HEDEF" != "$D" ]; then eski_sil "$HEDEF"; fi
     fi
     rm -rf "$KOK"; ln -s "$D" "$KOK"
   fi
-  rm -f "$KOMUT"; ln -s "$KOK/kosum" "$KOMUT"
+  ACAN="$KOK/kosum"
+  if [ "$DISK" = 1 ]; then baslatici_yaz "$BASLAT" 'exec "$D/kosum" "$@"'; ACAN="$BASLAT"
+  elif [ "$ERISIM" = 1 ]; then rm -f "$BASLAT"; fi
+  rm -f "$KOMUT"; ln -s "$ACAN" "$KOMUT"
 
   if [ "$SISTEM" = Darwin ]; then
     KABUK=.zshrc; echo "Kuruldu. Uygulama: $UYG"
   else
     mkdir -p "$MENU"; rm -f "$MENU/kosum.desktop"
-    printf '[Desktop Entry]\nType=Application\nName=%s\nComment=Türk yapay zekâ modelleriyle sohbet ve çeviri\nExec="%s"\nIcon=%s\nStartupWMClass=org.derlem.kosum\nTerminal=false\nCategories=Development;\n' "$AD" "$KOK/kosum" "$KOK/simge.svg" > "$MENU/org.derlem.kosum.desktop"
+    printf '[Desktop Entry]\nType=Application\nName=%s\nComment=Türk yapay zekâ modelleriyle sohbet ve çeviri\nExec="%s"\nIcon=%s\nStartupWMClass=org.derlem.kosum\nTerminal=false\nCategories=Development;\n' "$AD" "$ACAN" "$KOK/simge.svg" > "$MENU/org.derlem.kosum.desktop"
     chmod 644 "$MENU/org.derlem.kosum.desktop"
     if var update-desktop-database; then update-desktop-database "$MENU" >/dev/null 2>&1 || true; fi
     echo "Kuruldu. Menüden \"$AD\" ile aç."
@@ -201,9 +247,13 @@ kur(){
     esac
     if [ "${KOSUM_ACMA:-}" != yok ]; then
       if [ "$SISTEM" = Darwin ]; then open "$UYG" || true
-      elif [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then nohup setsid "$KOK/kosum" >/dev/null 2>&1 < /dev/null & fi
+      elif [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then nohup setsid "$ACAN" >/dev/null 2>&1 < /dev/null & fi
     fi
   fi
+}
+# Başka diskteki eski kopya. Yalnız bizim adımızı taşıyan ve sana ait olan silinir.
+eski_sil(){
+  case "$1" in */kosum-program) if [ -O "$1" ]; then rm -rf "$1"; fi;; esac
 }
 # $S içindeki yeniyi programdaki eskisinin yerine koyar.
 yerine(){
@@ -222,7 +272,7 @@ uygulama_kapat(){
 }
 # Resmî Electron.app'i Koşum.app yapar. Apple hesabı gerekmez: yerel imza yeter, indirilen dosyada karantina işareti olmaz.
 mac_hazirla(){
-  local tur="$1" uyg="$2" b="$3" s="$4" v="$5" app p kv
+  local tur="$1" uyg="$2" b="$3" s="$4" v="$5" disk="$6" app p kv acan=Kosum
   mkdir -p "$(dirname "$uyg")"
   # Son adımda tek seferde yer değiştirsin diye uygulama klasörünün yanında hazırlanır.
   SM=$(mktemp -d "$(dirname "$uyg")/.kosum-kur.XXXXXX"); app="$SM/$AD.app"
@@ -236,7 +286,14 @@ mac_hazirla(){
   cp "$b/simge.icns" "$app/Contents/Resources/electron.icns"
   echo "$ELEKTRON" > "$app/Contents/Resources/kosum-electron"
   p="$app/Contents/Info.plist"
-  for kv in CFBundleExecutable=Kosum "CFBundleName=$AD" "CFBundleDisplayName=$AD" CFBundleIdentifier=org.derlem.kosum "CFBundleShortVersionString=${v#v}"; do
+  # Uygulama motoru diğer diskten çalıştırır; Finder'dan açılınca da önce orası denetlenir.
+  rm -f "$app/Contents/MacOS/KosumAc"
+  if [ "$disk" = 1 ]; then
+    acan=KosumAc; baslatici_yaz "$app/Contents/MacOS/$acan" 'exec "$(dirname "$0")/Kosum" "$@"'
+    # Açan dosya betik olunca Apple işlemcili Mac Rosetta istemesin.
+    plutil -replace LSRequiresNativeExecution -bool true "$p"
+  fi
+  for kv in "CFBundleExecutable=$acan" "CFBundleName=$AD" "CFBundleDisplayName=$AD" CFBundleIdentifier=org.derlem.kosum "CFBundleShortVersionString=${v#v}"; do
     plutil -replace "${kv%%=*}" -string "${kv#*=}" "$p"
   done
   codesign --force --deep -s - "$app" 2>/dev/null || dur "Uygulama imzalanamadı."

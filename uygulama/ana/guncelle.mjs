@@ -1,6 +1,6 @@
 // Yeni sürüm denetimi, kurulum betiğini indirip çalıştırma, yeniden açma komutu.
 import { spawn } from "node:child_process"; import fs from "node:fs"; import os from "node:os"; import path from "node:path";
-import { WIN, MAC, EV, AD, YAYIN, PROGRAM, UYGULAMA, KosumHata, gunluk } from "./ortak.mjs";
+import { WIN, MAC, EV, AD, YAYIN, PROGRAM, UYGULAMA, KosumHata, gunluk, oku } from "./ortak.mjs";
 
 // GitHub API yerine /latest yönlendirmesi okunur: kampüs tek IP'den çıkıyor, API sınırı dolar.
 export async function sonSurum() {
@@ -10,7 +10,8 @@ export async function sonSurum() {
 export function yeniMi(yeni, eski) {
   const a = yeni.split(".").map(Number), b = eski.split("-")[0].split(".").map(Number);
   for (let i = 0; i < 3; i++) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0);
-  return false;
+  // Sayılar aynı: ön sürüm (0.3.0-rc1) kurulu olana kesin sürüm (0.3.0) yeni sayılır.
+  return eski.includes("-") && !yeni.includes("-");
 }
 
 export async function betikCalistir(surum, { arg = [], cikti = "ignore" } = {}) {
@@ -44,6 +45,9 @@ export async function betikCalistir(surum, { arg = [], cikti = "ignore" } = {}) 
 // Güncellemeden sonra yeni başlatıcıyla açılır; Electron yolu değişmiş olabilir.
 export function acmaKomutu() {
   if (MAC) return ["open", ["-n", path.join(EV, "Applications", AD + ".app")]];
-  if (WIN) return [path.join(PROGRAM, "electron", "electron.exe"), [path.join(PROGRAM, "uygulama")]];
-  return [path.join(PROGRAM, "kosum"), []];
+  // Windows'ta Electron klasörü sürüm adlıdır; hangisi olduğunu yeni kurulum yazar.
+  if (WIN) return [path.join(PROGRAM, "electron-" + oku(path.join(PROGRAM, "electron-surum")).trim(), "electron.exe"), [path.join(PROGRAM, "uygulama")]];
+  // Program başka diskteyse ev klasöründeki denetimli başlatıcıdan açılır.
+  const baslatici = path.join(EV, ".kosum", "baslatici");
+  return [fs.existsSync(baslatici) ? baslatici : path.join(PROGRAM, "kosum"), []];
 }
