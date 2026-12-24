@@ -61,6 +61,12 @@ kapat ogr2
 # Öğrenci kendi kopyasını kurarsa yönetici kopyasındaki büyük dosyalar yeniden inmez.
 CIKTI=$(ol ogr1 "KOSUM_ACMA=yok KOSUM_PAKET=$T/kosum.tar.gz bash $T/kur.sh" 2>&1); echo "$CIKTI"
 bak "öğrenci kopyası indirmeden kuruldu" "$([ -L /home/ogr1/.kosum/program/electron ] && [ -L /home/ogr1/.kosum/program/opencode ] && ! echo "$CIKTI" | grep -q 'indiriliyor' && echo 1)"
+# Elle kurulumda yönetici kopyasından açılmış kendi penceresi kapanır, diğer öğrencininki kalır.
+ac ogr1; ac ogr2; P2=$(kapi ogr2)
+ol ogr1 "env -u DISPLAY -u WAYLAND_DISPLAY KOSUM_PAKET=$T/kosum.tar.gz bash $T/kur.sh"
+bak "kendi kopyasını kurunca eski penceresi kapanıyor" "$(pgrep -u ogr1 -f '/opt/kosum/uygulama$' >/dev/null || echo 1)"
+bak "diğer öğrencinin penceresi yine açık" "$([ -n "$P2" ] && [ "$(kapi ogr2)" = "$P2" ] && echo 1)"
+kapat ogr1; kapat ogr2
 # Yönetici başlatıcısı yalnız öğrencinin daha yeni ve yalnız onun yazabildiği kopyasına geçer.
 ol ogr1 'printf "#!/bin/sh\necho KULLANICI\n" > ~/.kosum/program/kosum'
 gecti(){ [ "$(ol ogr1 '/usr/local/bin/kosum surum' 2>/dev/null)" = KULLANICI ]; }

@@ -38,7 +38,7 @@ export async function betikCalistir(surum, { arg = [], cikti = "ignore" } = {}) 
       p.on("error", () => t(-1));
       p.on("close", t);
     });
-    if (kod !== 0) throw new KosumHata("diger", "Kurulum tamamlanamadı.");
+    if (kod !== 0) throw new KosumHata("diger", arg.includes("kaldir") ? "Koşum kaldırılmadı." : "Kurulum tamamlanamadı.");
   } finally { fs.rmSync(gecici, { recursive: true, force: true }); }
 }
 

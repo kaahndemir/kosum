@@ -128,21 +128,21 @@ kur(){
   elif [ ! -L "$D/opencode" ] && [ -x "$D/opencode" ] && [ "$(cat "$D/opencode-surum" 2>/dev/null)" = "$ARAC" ]; then OCK=var; fi
 
   # Yer denetimi
-  local GEREK=20 BOS YER="$D"
-  if [ "$ELK" = indir ]; then
-    if [ "$SISTEM" = Darwin ]; then
-      # Mac'te uygulamanın kendisi, program başka diske kurulsa da ev klasöründe durur.
-      BOS=$(df -Pk "$HOME" | awk 'NR==2{print int($4/1024)}')
-      if [ -n "$BOS" ] && [ "$BOS" -lt 300 ]; then dur "Yer yetmiyor: ev klasöründe yaklaşık 300 MB gerekiyor, $BOS MB boş."; fi
-    fi
-    GEREK=$((GEREK + 280))
-  fi
+  local GEREK=20 BOS YER="$D" EVDE=0
+  if [ "$ELK" = indir ]; then GEREK=$((GEREK + 280)); fi
   if [ "$OCK" = indir ]; then GEREK=$((GEREK + 260)); fi
   while [ ! -d "$YER" ]; do YER=$(dirname "$YER"); done
-  BOS=$(df -Pk "$YER" | awk 'NR==2{print int($4/1024)}')
+  # Mac'te uygulamanın kendisi, program başka diske kurulsa da ev klasöründe durur.
+  if [ "$SISTEM" = Darwin ] && [ "$ELK" = indir ]; then
+    BOS=$(bos_mb "$HOME")
+    if [ -n "$BOS" ] && [ "$BOS" -lt 300 ]; then EVDE=1; fi
+    if [ "$EVDE" = 1 ] && [ "$(disk_adi "$YER")" != "$(disk_adi "$HOME")" ]; then dur "Yer yetmiyor: uygulama için ev klasöründe yaklaşık 300 MB gerekiyor, $BOS MB boş."; fi
+  fi
+  BOS=$(bos_mb "$YER")
   if [ -n "$BOS" ] && [ "$BOS" -lt "$GEREK" ]; then
     echo "Yer yetmiyor: yaklaşık $GEREK MB gerekiyor, $YER için $BOS MB boş." >&2
-    if [ "$ERISIM" = 1 ] && [ -z "${KOSUM_KLASOR:-}" ]; then
+    if [ "$EVDE" = 1 ]; then echo "Bunun yaklaşık 300 MB'ı ev klasöründe olmalı. Yer açıp yeniden dene." >&2
+    elif [ "$ERISIM" = 1 ] && [ -z "${KOSUM_KLASOR:-}" ]; then
       echo "Yer açıp yeniden dene ya da programı başka diske kur. Kampüste örnek:" >&2
       echo "  curl -fsSL https://github.com/kaahndemir/kosum/releases/latest/download/kur.sh | KOSUM_KLASOR=/goinfre/$(id -un) bash" >&2
     fi
@@ -211,7 +211,10 @@ kur(){
   eski_kapat "$KOK" "$KOMUT"
   if [ "$ERISIM" = 1 ]; then eski_kapat /opt/kosum /usr/local/bin/kosum; fi
   # Elle kurulumda açık pencere kapatılır, yoksa eski sürüm çalışmayı sürdürür. Uygulama kendini güncellerken (KOSUM_ACMA=yok) açık kalır.
-  if [ "$ERISIM" = 1 ] && [ "${KOSUM_ACMA:-}" != yok ]; then uygulama_kapat "$SISTEM" "$KOK" "$UYG"; fi
+  if [ "$ERISIM" = 1 ] && [ "${KOSUM_ACMA:-}" != yok ]; then uygulama_kapat "$SISTEM" "$KOK" "$UYG"
+    # Yöneticinin kurduğu kopya açıksa yeni pencere yerine o öne gelirdi.
+    if [ "$SISTEM" = Linux ]; then uygulama_kapat "$SISTEM" /opt/kosum "$UYG"; fi
+  fi
 
   if [ "$OCK" != var ]; then yerine "$D" opencode; fi
   if [ "$SISTEM" = Darwin ]; then
@@ -277,16 +280,25 @@ yerine(){
 eski_kapat(){
   if [ -f "$1/baslat.mjs" ] && [ -x "$2" ]; then "$2" kapat >/dev/null 2>&1 || true; fi
 }
-# Kaldırırken kendi açık pencereni kapatır. Terminal komutu (komut.mjs) bu kalıba uymaz, o yaşamalı.
-uygulama_kapat(){
-  local d kalip
-  if [ "$1" = Darwin ]; then kalip="^$3/Contents/MacOS/Kosum\$"
-  elif d=$(cd "$2" 2>/dev/null && pwd -P); then kalip="electron .*$d/uygulama( |\$)"
-  else return 0; fi
-  pkill -u "$(id -u)" -f "$kalip" 2>/dev/null || return 0
-  # Kapanması beklenir: yeni pencere eskisi dururken açılmaz.
-  for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do pgrep -u "$(id -u)" -f "$kalip" >/dev/null 2>&1 || return 0; sleep 0.5; done
+# Açık pencerenin süreçleri. Terminal komutu (komut.mjs) bunlara girmez, o yaşamalı.
+# Mac'te yol yazıyla değil dosyanın kendisiyle karşılaştırılır: Finder "ş" harfini başka baytlarla yazar.
+pencere_surecleri(){
+  local d p
+  if [ "$1" = Darwin ]; then
+    for p in $(pgrep -u "$(id -u)" -x Kosum 2>/dev/null); do
+      # Dil ayarı UTF-8 değilse ps Türkçe harfleri kaçışlı yazar, yol dosyayı göstermez.
+      if [ "$(LC_ALL=en_US.UTF-8 ps -o comm= -p "$p" 2>/dev/null)" -ef "$3/Contents/MacOS/Kosum" ] && ! ps -o args= -p "$p" 2>/dev/null | grep -q 'komut\.mjs'; then echo "$p"; fi
+    done
+  elif d=$(cd "$2" 2>/dev/null && pwd -P); then pgrep -u "$(id -u)" -f "electron .*$d/uygulama( |\$)" 2>/dev/null || true; fi
 }
+# Kendi açık pencereni kapatır ve kapanmasını bekler: yeni pencere eskisi dururken açılmaz.
+uygulama_kapat(){
+  local p
+  for p in $(pencere_surecleri "$@"); do kill "$p" 2>/dev/null || true; done
+  for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do [ -n "$(pencere_surecleri "$@")" ] || return 0; sleep 0.5; done
+}
+bos_mb(){ df -Pk "$1" | awk 'NR==2{print int($4/1024)}'; }
+disk_adi(){ df -Pk "$1" | awk 'NR==2{print $1}'; }
 # Resmî Electron.app'i Koşum.app yapar. Apple hesabı gerekmez: yerel imza yeter, indirilen dosyada karantina işareti olmaz.
 mac_hazirla(){
   local tur="$1" uyg="$2" b="$3" s="$4" v="$5" disk="$6" app p kv acan=Kosum

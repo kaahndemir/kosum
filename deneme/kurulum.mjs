@@ -152,7 +152,11 @@ async function ustune() {
 
   const gitti = () => !var_(K) && !var_(KOMUT) && !var_(KISAYOL);
   const kaldi = () => bak("sohbetler ve jeton duruyor", var_(path.join(V, "ev/isaret")) && var_(path.join(V, "jeton")));
-  const c = kur({}, "kaldir"); bak("kaldırma çalıştı", c.status === 0, c.stdout + c.stderr);
+  // Finder yolu "s" ve ayrı bir kuyruk işaretiyle yazar, dil ayarı da olmayabilir; açık pencere yine bulunup kapatılmalı.
+  let acik = null;
+  if (MAC) { acik = spawn(ELEKTRON.normalize("NFD"), [], { env: { ...process.env, ...ORT, KOSUM_DENEME: path.join(T, "nfd.json") }, stdio: "ignore" }); arka.push(acik); await olana(() => JSON.parse(oku(path.join(T, "nfd.json"))).hazir, 60); }
+  const c = kur({ LC_ALL: "C" }, "kaldir"); bak("kaldırma çalıştı", c.status === 0, c.stdout + c.stderr);
+  if (MAC) bak("Finder'dan açılmış pencere kapandı", await olana(() => acik.exitCode !== null || acik.signalCode !== null, 3));
   bak("program, komut ve kısayol gitti", gitti()); kaldi();
 
   if (WIN) await acikkenGuncelle();

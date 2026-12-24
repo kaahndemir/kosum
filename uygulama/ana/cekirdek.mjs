@@ -70,7 +70,7 @@ export function cekirdekKur({ kabuk, yay }) {
   // ---- Oturum deposu ----
   function oturum(id) {
     let o = oturumlar.get(id);
-    if (!o) oturumlar.set(id, (o = { id, klasor: "", baslik: "", degisti: Date.now(), ham: new Map(), mesgul: false, tekrar: false, izinler: new Map(), hata: null, araclar: new Set(), sohbetIzni: new Set(), soru: "", durduruldu: false, sonKod: null, tasma: false, kuyruk: null, son: "" }));
+    if (!o) oturumlar.set(id, (o = { id, klasor: "", baslik: "", degisti: Date.now(), ham: new Map(), mesgul: false, tekrar: false, izinler: new Map(), hata: null, araclar: new Set(), sohbetIzni: new Set(), soru: "", durduruldu: false, basladi: true, tur: 0, sonKod: null, tasma: false, kuyruk: null, son: "" }));
     return o;
   }
   // Yeni sohbette ekran kimliği henüz bilmiyor: gonder dönene kadar olayları beklet.
@@ -186,6 +186,17 @@ export function cekirdekKur({ kabuk, yay }) {
     if (VARSAYILAN_BASLIK.test(o.baslik) && o.soru) motor.istek("PATCH", `/session/${o.id}`, { ...k(o), govde: { title: ilkSatir(o.soru) } }).catch(() => {});
   }
 
+  // Hatalı ya da durdurulan turda motor bitişi iki kez bildirir. İkincisi gecikip yeni tur başlamadan gelirse o tur bitmiş sayılmaz.
+  // Yeni tur gerçekten hiç başlamadan bittiyse sohbet kilitli kalmasın diye motora bir kez sorulur.
+  function gecBitis(o) {
+    const tur = o.tur;
+    setTimeout(async () => {
+      const bekliyor = () => !kapaniyor && o.mesgul && !o.basladi && o.tur === tur;
+      if (!bekliyor()) return;
+      try { if (!(await motor.istek("GET", "/session/status", k(o)))[o.id] && bekliyor()) { await yukle(o); if (bekliyor()) turBitti(o); } } catch {}
+    }, 2000);
+  }
+
   async function durdur(o) {
     o.durduruldu = true;
     // Önce bekleyen izinler reddedilir: durdurulan turun izni sonradan verilirse araç yine çalışıyor.
@@ -250,7 +261,8 @@ export function cekirdekKur({ kabuk, yay }) {
     if (tur === "permission.replied") return izinKapandi(o, p.requestID || p.permissionID);
     if (tur === "session.status") {
       const s = p.status || {};
-      if (s.type === "idle") return turBitti(o);
+      if (s.type === "idle") return o.basladi ? turBitti(o) : gecBitis(o);
+      o.basladi = true;
       // Durdurulan turdan gecikmiş olay gelirse sohbet yeniden "çalışıyor" görünmesin.
       if (o.durduruldu) return;
       o.mesgul = true;
@@ -359,7 +371,7 @@ export function cekirdekKur({ kabuk, yay }) {
     }
     await motor.eklentiBekle();
     if (o.mesgul) throw new KosumHata("yogun", "Önceki cevap bitmeden yeni mesaj gönderilemez.");
-    o.mesgul = true; o.tekrar = false; o.durduruldu = false; o.sonKod = null; o.tasma = false; o.araclar = new Set(); o.soru ||= metin;
+    o.mesgul = true; o.basladi = false; o.tur++; o.tekrar = false; o.durduruldu = false; o.sonKod = null; o.tasma = false; o.araclar = new Set(); o.soru ||= metin;
     o.kuyruk = [];
     const birak = () => setTimeout(() => {
       const q = o.kuyruk; o.kuyruk = null;
