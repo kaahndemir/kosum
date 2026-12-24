@@ -8,7 +8,7 @@ SURUM="@SURUM@"; OZET="@OZET@"; ARAC=1.19.6; AD="42 Yapay Zekâ Kulübü"
 dur(){ echo "$1" >&2; exit 1; }
 # İndirme yarıda kesilirse yarım betik çalışmasın diye her şey bu işlevin içinde.
 kur(){
-  local I M K KOMUT MENU UYG P H B T f
+  local I M K KOMUT MENU UYG P H B f
   I=$(uname -s); M=$(uname -m); K="$HOME/.bilge/program"; KOMUT="$HOME/.local/bin/bilge"; MENU="$HOME/.local/share/applications"; UYG="$HOME/Applications/$AD.app"
   if [ "$(id -u)" = 0 ]; then [ "$I" = Linux ] || dur "Mac'te sudo kullanma."; K=/opt/bilge; KOMUT=/usr/local/bin/bilge; MENU=/usr/share/applications; fi
   if [ "$(id -u)" != 0 ] && [ -x "$KOMUT" ] && [ -f "$K/baslat.mjs" ]; then "$KOMUT" kapat >/dev/null 2>&1 || true; fi
@@ -27,7 +27,7 @@ kur(){
     darwin-x64) H="70AIcsjh9ywsh+cuRmSkMziKm/doJ0u9J/5BvU/ZCBpRYPWlKupGNWFRNua3xfjMqSjGuAmbQI2HjFpN+1OPyg==";;
     darwin-x64-baseline) H="UkAI+p9HgDEnAlCOBLTAIqN4gW2+7yBEJxlNeioI1393n9RuMpJlHcOscvJG6yZn+wRRaFlSN2ct4sSLHGMhBQ==";;
   esac
-  T="$(mktemp -d)"; trap "rm -rf '$T'" EXIT; umask 022
+  T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT; umask 022
   B="$(cd "$(dirname "${BASH_SOURCE[0]:-/yok/x}")" 2>/dev/null && pwd || true)"
   # Zip'ten değil tek satırla çalıştırıldıysa kulübün dosyaları da indirilir.
   if [ ! -f "$B/kapi.mjs" ] || [ ! -f "$B/baslat.mjs" ]; then
