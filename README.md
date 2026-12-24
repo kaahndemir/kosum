@@ -1,22 +1,101 @@
-# Kampüs yapay zekâ ekranı
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset=".github/gorsel/afis.png">
+    <img src=".github/gorsel/afis.gif" width="1280" alt="Kampüs Ekranı. 42 İstanbul Yapay Zekâ Kulübü. Türkçe yapay zekâ ile sohbet ve çeviri. Windows, Mac ve Linux.">
+  </picture>
+</p>
 
-42 İstanbul Yapay Zekâ Kulübü'nün, kampüsteki Linux bilgisayarlarında kullandığı sohbet ve çeviri ekranı. Açık kaynak [OpenCode](https://github.com/anomalyco/opencode) üzerine kuruludur ve TÜBİTAK BİLGEM'in Bilge modelleriyle çalışır. Resmî bir TÜBİTAK ya da 42 hizmeti değildir.
+42 İstanbul öğrencileri için ücretsiz yapay zekâ ekranı. TÜBİTAK BİLGEM'in Bilge modelleriyle çalışır, 42 hesabınla girersin.
 
-## Nasıl çalışır?
+## Kurulum
 
-1. Öğrenci menüden ekranı açar. Ekran yalnız kendi bilgisayarında ve kendi hesabıyla çalışır.
-2. 42 hesabıyla giriş yapar.
-3. Sorular uzaktaki model sunucusuna gider. Sunucu yazışmaları saklamaz, sohbet geçmişi öğrencinin kendi klasöründe kalır.
+**Windows** (PowerShell)
 
-## Klasörler
+```powershell
+irm https://github.com/kaahndemir/kampus-yz/releases/latest/download/kur.ps1 | iex
+```
 
-- `paket/`: bilgisayara kurulan dosyalar. OpenCode kurulum sırasında indirilir ve özeti denetlenir.
-- `sunucu/giris-kapisi.mjs`: model sunucusunun önünde duran 42 girişi. Anahtarlar bu repoda yoktur.
-- `deneme/`: sınavlar. Sahte bir 42 ve sahte bir modelle çalışır.
-- `paketle.sh`: dağıtılacak zip'i üretir.
+**Mac ve Linux** (Terminal)
 
-## Sınama ve yayın
+```bash
+curl -fsSL https://github.com/kaahndemir/kampus-yz/releases/latest/download/kur.sh | bash
+```
 
-Her değişiklikte GitHub zip'i üretir, temiz Ubuntu makinelerine kurar ve iki ayrı kullanıcıyla dener. `v1.0.0` gibi bir etiket gönderilince, sınavlar geçerse zip yayımlanır.
+Kurulum bitince ekran açılır. Sonraki açılışlarda menüden **42 Yapay Zekâ Kulübü**'nü seç. Yönetici izni gerekmez, 200 MB kadar yer kaplar.
 
-Yerelde yalnız giriş ve parola sınavı: `node deneme/sinav.mjs`
+## Neler yapar?
+
+| Sohbet | Çeviri |
+| --- | --- |
+| ![C dilinde pointer sorusuna verilen Türkçe cevap](.github/gorsel/sohbet.png) | ![Türkçe metnin İngilizce çevirisi](.github/gorsel/ceviri.png) |
+| Türkçe soru sor, örnekle anlatsın. İstersen dosya yazar, komut çalıştırır. | Türkçe ve İngilizce arasında çevirir. |
+
+Cevaplar yanlış olabilir. Bilge-9B küçük bir model, uzun kod işlerinde zorlanır.
+
+## Bilmen gerekenler
+
+- Yalnız ana kampüsü 42 İstanbul olan hesaplar girebilir. 42 profilinden yalnız kullanıcı adın ve kampüsün kullanılır.
+- Soruların cevaplanmak için kulübün model sunucusuna gider, orada saklanmaz. Sohbet geçmişin kendi bilgisayarında, `.bilge` klasöründe kalır.
+- Ekran yalnız kendi bilgisayarından açılır. Aynı bilgisayarı kullanan başka biri de ulaşamaz.
+- Komut çalıştırmadan önce sana sorar. Dosya yazarken sormaz.
+- Model sunucusu kulübün imkânlarıyla açık. Kapalı olduğu saatlerde cevap gelmez.
+
+## Güncelleme ve kaldırma
+
+Güncellemek için kurulum satırını yeniden çalıştır. Kaldırınca sohbetlerin silinmez.
+
+```powershell
+# Windows
+$env:KULUP='kaldir'; irm https://github.com/kaahndemir/kampus-yz/releases/latest/download/kur.ps1 | iex
+```
+
+```bash
+# Mac ve Linux
+curl -fsSL https://github.com/kaahndemir/kampus-yz/releases/latest/download/kur.sh | bash -s kaldir
+```
+
+<details>
+<summary><b>Ortak bilgisayara kurmak (Linux)</b></summary>
+
+Bir kez `sudo` ile kurulur, bilgisayarı kullanan herkesin menüsüne gelir. Her öğrenci kendi hesabıyla açar, kimse diğerinin ekranını göremez.
+
+```bash
+curl -fsSL https://github.com/kaahndemir/kampus-yz/releases/latest/download/kur.sh | sudo bash
+```
+
+Kurarken `github.com` ve `registry.npmjs.org`, kullanırken `yz.derlem.org` ve `intra.42.fr` açık olmalı. Program `/opt/bilge` klasörüne gider. Arka planda sürekli çalışan bir hizmet kurmaz.
+
+</details>
+
+<details>
+<summary><b>Bir şey çalışmazsa</b></summary>
+
+- **Tarayıcı açılmadı:** Ev klasöründeki `kulup-ekrani.html` dosyasını aç.
+- **Ekran açık, cevap yok:** [Sunucunun durumuna](https://yz.derlem.org/saglik) bak. Sayfa açılmıyorsa sunucu kapalıdır.
+- **"Ana kampüsün 42 İstanbul görünmüyor" yazıyor:** Intra profilindeki kampüsü kontrol et.
+- **Başka bir şey:** [Sorun bildir](https://github.com/kaahndemir/kampus-yz/issues/new/choose).
+
+</details>
+
+<details>
+<summary><b>Nasıl çalışıyor, nasıl katkı verilir?</b></summary>
+
+Açık kaynak [OpenCode](https://github.com/anomalyco/opencode) üzerine kurulu. Biz 42 girişini, çeviri sayfasını ve kurulumu ekledik.
+
+| Klasör | İçinde ne var? |
+| --- | --- |
+| `paket/` | Bilgisayara kurulan dosyalar. OpenCode kurulurken resmî paketinden indirilir, özeti denetlenir. |
+| `sunucu/` | Model sunucusunun önündeki 42 girişi. Anahtarlar bu repoda yoktur. |
+| `deneme/` | Sınavlar. Sahte bir 42 ve sahte bir modelle çalışır. |
+
+Her değişiklik Windows, Mac ve Linux makinelerinde baştan kurulur, tarayıcıda denenir ve kaldırılır. `v1.2.3` biçiminde bir etiket gönderilince, hepsi geçerse yeni sürüm yayımlanır.
+
+Hızlı sınav: `node deneme/sinav.mjs`
+
+</details>
+
+## Lisans
+
+Kod [MIT](LICENSE) lisanslı. Meraklı maskotu ve kulüp adı bu lisansa dahil değil. Modeller [Bilge lisansıyla](https://bilge.gov.tr/license) kullanılıyor: çeviride [Bilge-gemma3-27B-translate](https://huggingface.co/BILGEM-AI/Bilge-gemma3-27b-translate), sohbette bağımsız bir geliştiricinin Bilge-9B üzerine eğittiği [Bilge-9B-Talimat](https://huggingface.co/DenizDius/Bilge-9B-Talimat).
+
+Bu bir öğrenci kulübü projesidir. TÜBİTAK'ın ya da 42'nin resmî hizmeti değildir.

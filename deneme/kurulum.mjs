@@ -44,7 +44,7 @@ try {
     fs.mkdirSync(process.env.GORUNTU, { recursive: true }); p.on("pageerror", (e) => hatalar.push(String(e)));
     await p.goto(/href="([^"]+)"/.exec(oku(SAYFA))[1]); const kutu = p.locator('[contenteditable="true"], textarea').first(); await kutu.waitFor({ timeout: 30e3 }); await bekle(1500); await cek("bos");
     await kutu.click(); await p.keyboard.type("Merhaba"); await p.keyboard.press("Enter"); const cv = await p.getByText("Merhaba, sınır").first().waitFor({ timeout: 30e3 }).then(() => true, () => false); await cek("sohbet"); bak("tarayıcıda yazılan soru cevaplanıyor", cv);
-    await p.getByRole("link", { name: "Çeviri" }).click(); await p.getByLabel("Çevrilecek metin").fill("selam"); await p.getByRole("button", { name: "Çevir", exact: true }).click();
+    await p.getByRole("link", { name: "Çeviri", exact: true }).click(); await p.getByLabel("Çevrilecek metin").fill("selam"); await p.getByRole("button", { name: "Çevir", exact: true }).click();
     bak("tarayıcıda çeviri çalışıyor", await p.locator("#s", { hasText: "Merhaba" }).waitFor({ timeout: 15e3 }).then(() => true, () => false)); await cek("ceviri"); bak("sayfalarda betik hatası yok " + hatalar.join(" | "), !hatalar.length); await b.close();
   }
   const iki = komut(); bak("ikinci açılış aynı ekranı gösteriyor", iki.status === 0 && /Hazır/.test(iki.stdout) && oku(path.join(V, "acik")).startsWith(pid + " "));

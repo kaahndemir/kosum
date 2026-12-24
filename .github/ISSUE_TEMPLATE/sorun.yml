@@ -1,0 +1,17 @@
+name: Sorun bildir
+description: Kurulum, giriş ya da cevaplarla ilgili bir sorun
+body:
+  - type: dropdown
+    id: sistem
+    attributes:
+      label: Bilgisayarın
+      options: [Windows, Mac, Linux, Kampüs bilgisayarı]
+    validations:
+      required: true
+  - type: textarea
+    id: ne
+    attributes:
+      label: Ne oldu?
+      description: Ne yaptın, ne bekliyordun, ne gördün? Ekran görüntüsü ekleyebilirsin. kulup-ekrani.html dosyasını paylaşma.
+    validations:
+      required: true
