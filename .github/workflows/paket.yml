@@ -145,7 +145,8 @@ jobs:
 
   herkes:
     name: Yayını indir (${{ matrix.makine }})
-    if: startsWith(github.ref, 'refs/tags/v') && !github.event.repository.private
+    # Yeni sürümden sonra ya da elle başlatılınca, herkesin kullandığı tek satırı dener.
+    if: ${{ !cancelled() && !github.event.repository.private && (needs.yayinla.result == 'success' || github.event_name == 'workflow_dispatch') }}
     needs: yayinla
     runs-on: ${{ matrix.makine }}
     timeout-minutes: 8
