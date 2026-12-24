@@ -1,0 +1,6 @@
+cikti/
+sir/
+ozel/
+*.log
+.DS_Store
+.env*

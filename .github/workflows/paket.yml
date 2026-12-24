@@ -1,0 +1,147 @@
+name: Paket
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: paket-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  paketle:
+    name: Paketi üret
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Giriş ve parola sınavı
+        run: node deneme/sinav.mjs
+      - name: Betikleri denetle
+        run: shellcheck -S warning paketle.sh paket/kur.sh deneme/ortak-bilgisayar.sh
+      - name: Paketle
+        run: bash paketle.sh ${SURUM:+"$SURUM"}
+        env:
+          SURUM: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: paket
+          path: cikti/
+          if-no-files-found: error
+
+  kur:
+    name: ${{ matrix.ad }}
+    needs: paketle
+    runs-on: ${{ matrix.makine }}
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { ad: Windows, makine: windows-2025 }
+          - { ad: Mac, makine: macos-15 }
+          - { ad: Linux, makine: ubuntu-24.04 }
+          - { ad: Linux (Ubuntu 22.04), makine: ubuntu-22.04 }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: paket
+          path: cikti
+      - name: Tek satırla kur (Linux, Mac)
+        if: runner.os != 'Windows'
+        run: cat cikti/kur.sh | bash
+        env: &kurulum
+          KULUP_ACMA: 'yok'
+          KAMPUS_PAKET: ${{ github.workspace }}/cikti/yapay-zeka-kulubu.tar.gz
+      - name: Tek satırla kur (Windows)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: Get-Content -Raw cikti/kur.ps1 | iex
+        env: *kurulum
+      - name: Tarayıcı sürücüsü
+        run: npm install --no-save --no-audit --no-fund --ignore-scripts playwright-core@1
+      - name: Kurulan ekranı dene
+        run: node deneme/kurulum.mjs
+        env:
+          GORUNTU: ${{ github.workspace }}/goruntu
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: goruntu-${{ matrix.makine }}
+          path: goruntu/
+          if-no-files-found: ignore
+      - name: Üstüne yeniden kur, sonra kaldır (Linux, Mac)
+        if: runner.os != 'Windows'
+        run: |
+          bash < cikti/kur.sh
+          bash cikti/kur.sh kaldir
+          test ! -e ~/.bilge/program && test ! -e ~/.local/bin/bilge && test -d ~/.bilge/ev
+        env: *kurulum
+      - name: Üstüne yeniden kur, sonra kaldır (Windows)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          Get-Content -Raw cikti/kur.ps1 | iex
+          $env:KULUP = 'kaldir'; Get-Content -Raw cikti/kur.ps1 | iex
+          if ((Test-Path ~/.bilge/program) -or -not (Test-Path ~/.bilge/ev)) { exit 1 }
+        env: *kurulum
+
+  kampus:
+    name: Ortak bilgisayar (iki öğrenci)
+    needs: paketle
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: paket
+          path: cikti
+      - run: sudo env CI=true PATH="$PATH" bash deneme/ortak-bilgisayar.sh
+
+  yayinla:
+    name: Yayımla
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [kur, kampus]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: paket
+          path: cikti
+      - name: Yayını oluştur
+        run: |
+          (cd cikti && sha256sum -c SHA256SUMS)
+          gh release create "$GITHUB_REF_NAME" cikti/* --verify-tag --title "$GITHUB_REF_NAME" --notes-file .github/yayin-notu.md --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  herkes:
+    name: Yayını indir (${{ matrix.makine }})
+    if: startsWith(github.ref, 'refs/tags/v') && !github.event.repository.private
+    needs: yayinla
+    runs-on: ${{ matrix.makine }}
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        makine: [windows-2025, macos-15, ubuntu-24.04]
+    env:
+      KULUP_ACMA: 'yok'
+    steps:
+      - if: runner.os != 'Windows'
+        run: curl -fsSL https://github.com/${{ github.repository }}/releases/latest/download/kur.sh | bash
+      - if: runner.os == 'Windows'
+        shell: powershell
+        run: irm https://github.com/${{ github.repository }}/releases/latest/download/kur.ps1 | iex
