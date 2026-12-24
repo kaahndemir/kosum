@@ -200,7 +200,8 @@ function baskaDisk(gitti) {
 async function acikkenGuncelle() {
   const a = kur(); if (!bak("açıkken güncelleme için kuruldu", a.status === 0 && kuruluMu(), a.stdout + a.stderr)) return;
   const ESKI = path.join(K, "electron-0.0.0"), HAZIR = path.join(T, "acikken.json");
-  fs.renameSync(path.dirname(ELEKTRON), ESKI);
+  // Az önce kapanan sürecin dosyaları kısa süre kilitli kalabiliyor.
+  if (!bak("eski sürüm klasörü hazırlandı", await olana(() => { fs.renameSync(path.dirname(ELEKTRON), ESKI); return true; }, 20))) return;
   const p = spawn(path.join(ESKI, "electron.exe"), [path.join(K, "uygulama")], { env: { ...process.env, ...ORT, KOSUM_DENEME: HAZIR }, stdio: "ignore" }); arka.push(p);
   bak("eski sürümlü pencere açık", await olana(() => JSON.parse(oku(HAZIR)).hazir, 60));
   const b = kur(); bak("uygulama açıkken güncellendi", b.status === 0 && kuruluMu(), b.stdout + b.stderr);

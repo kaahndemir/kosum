@@ -100,13 +100,17 @@
     $A = Join-Path $S 'a.tgz'; Indir "https://registry.npmjs.org/opencode-$paket/-/opencode-$paket-$Arac.tgz" $A
     Denetle $A 'SHA512' $Ozetler[$paket]
     PaketAc $S 'a.tgz'; Remove-Item $A
-    Move-Item (Join-Path $S 'package\bin\opencode.exe') (Join-Path $S 'opencode.exe') -Force
+    Tasi (Join-Path $S 'package\bin\opencode.exe') (Join-Path $S 'opencode.exe')
   }
   # Eskisi once kenara alinir; yeni yerine gecemezse geri konur.
+  # Virus tarayici yeni acilan dosyalari kisa sure kilitleyebiliyor; tasima birkac saniye yeniden denenir.
+  function Tasi($nereden, $nereye) {
+    for ($i = 0; ; $i++) { try { Move-Item $nereden $nereye -Force; return } catch { if ($i -ge 10) { throw }; Start-Sleep -Milliseconds 500 } }
+  }
   function Yerine($ad) {
     $hedef = Join-Path $K $ad; $eski = Join-Path $S "eski-$ad"
-    if (Test-Path $hedef) { try { Move-Item $hedef $eski -Force } catch { throw (Yazi 'Ko\u015fum a\u00e7\u0131k oldu\u011fu i\u00e7in g\u00fcncellenemedi. Kapat\u0131p yeniden dene.') } }
-    try { Move-Item (Join-Path $S $ad) $hedef } catch { if (Test-Path $eski) { Move-Item $eski $hedef }; throw }
+    if (Test-Path $hedef) { try { Tasi $hedef $eski } catch { throw (Yazi 'Ko\u015fum a\u00e7\u0131k oldu\u011fu i\u00e7in g\u00fcncellenemedi. Kapat\u0131p yeniden dene.') } }
+    try { Tasi (Join-Path $S $ad) $hedef } catch { if (Test-Path $eski) { Tasi $eski $hedef }; throw }
   }
 
   try {
@@ -136,7 +140,7 @@
     if ($env:KOSUM_ACMA -ne 'yok') { UygulamaKapat }
     if (-not $ElVar) { Yerine $ElAd }
     if (-not $MotorVar) { Yerine 'opencode.exe' }
-    Move-Item (Join-Path $B 'uygulama') (Join-Path $S 'uygulama'); Yerine 'uygulama'
+    Tasi (Join-Path $B 'uygulama') (Join-Path $S 'uygulama'); Yerine 'uygulama'
     foreach ($f in 'simge.ico', 'simge.svg', 'kur.ps1', 'surum') { Move-Item (Join-Path $B $f) (Join-Path $K $f) -Force }
     Set-Content -Path $MotorSurum -Value $Arac -Encoding Ascii
     # Uygulama guncellemeden sonra yeni electron.exe'yi buradan bulur.
