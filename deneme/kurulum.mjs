@@ -34,6 +34,8 @@ const komut = (...a) => WIN
   : calistir(KOMUT, a, { timeout: 60e3, input: "" });
 const kur = (ortam = {}, ...arg) => {
   const env = { KOSUM_ACMA: "yok", KOSUM_PAKET: path.join(CIKTI, "kosum.tar.gz"), ...ortam };
+  // Öğrenci PowerShell 7 kullanıyorsa açılan 5.1 onun modül yolunu devralır; kurulum buna dayanmalı.
+  if (WIN) env.PSModulePath = path.join(process.env.ProgramFiles, "PowerShell", "7", "Modules") + ";" + (process.env.PSModulePath || "");
   if (WIN) return calistir("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", "$ErrorActionPreference='Stop'; Get-Content -Raw -LiteralPath $env:BETIK | iex"], { env: { ...env, BETIK: path.join(CIKTI, "kur.ps1"), ...(arg[0] === "kaldir" ? { KOSUM: "kaldir" } : {}) } });
   return calistir("bash", [path.join(CIKTI, "kur.sh"), ...arg], { env });
 };
@@ -193,7 +195,7 @@ function baskaDisk(gitti) {
 
 // Uygulama açıkken güncelleme, Electron sürümü de değişmiş: eski klasörden açılan pencere açık kalır.
 async function acikkenGuncelle() {
-  const a = kur(); bak("açıkken güncelleme için kuruldu", a.status === 0 && kuruluMu(), a.stdout + a.stderr);
+  const a = kur(); if (!bak("açıkken güncelleme için kuruldu", a.status === 0 && kuruluMu(), a.stdout + a.stderr)) return;
   const ESKI = path.join(K, "electron-0.0.0"), HAZIR = path.join(T, "acikken.json");
   fs.renameSync(path.dirname(ELEKTRON), ESKI);
   const p = spawn(path.join(ESKI, "electron.exe"), [path.join(K, "uygulama")], { env: { ...process.env, ...ORT, KOSUM_DENEME: HAZIR }, stdio: "ignore" }); arka.push(p);

@@ -83,7 +83,10 @@
     if ($hazir -and (Test-Path $hazir)) { Copy-Item $hazir $hedef } else { Invoke-WebRequest -UseBasicParsing $adres -OutFile $hedef }
   }
   function Denetle($dosya, $turu, $beklenen) {
-    if ((Get-FileHash $dosya -Algorithm $turu).Hash -ne $beklenen) { throw (Yazi '\u0130ndirilen dosya beklenenle ayn\u0131 de\u011fil, durduruldu.') }
+    # Get-FileHash kullanilmaz: PowerShell 7'den acilan 5.1 (ornegin oradan "kosum guncelle") o komutu bulamiyor.
+    $hesap = [Security.Cryptography.HashAlgorithm]::Create($turu); $akis = [IO.File]::OpenRead($dosya)
+    try { $ozet = [BitConverter]::ToString($hesap.ComputeHash($akis)).Replace('-', '') } finally { $akis.Dispose(); $hesap.Dispose() }
+    if ($ozet -ne $beklenen) { throw (Yazi '\u0130ndirilen dosya beklenenle ayn\u0131 de\u011fil, durduruldu.') }
   }
   # Yol verilmez, klasore girilir: tar.exe Turkce harfli yollari taniyamayabiliyor.
   function PaketAc($klasor, $dosya) { Push-Location -LiteralPath $klasor; try { & $Tar -xf $dosya } finally { Pop-Location }; if ($LASTEXITCODE) { throw (Yazi 'Paket a\u00e7\u0131lamad\u0131.') } }
