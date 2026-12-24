@@ -12,6 +12,7 @@ let yapisik = true, sonKonum = 0, gosterilen;
 const onbellek = new Map(); // mesaj kimliği -> {el, govde, parcalar, imza}
 const akanlar = new Set();
 const sorulan = new Set();
+const okunan = new Set(); // komutunun tamamı görülen izinler
 
 const dibe = () => { kaydir.scrollTop = kaydir.scrollHeight; sonKonum = kaydir.scrollTop; };
 const enAltaGuncelle = () => { enAlta.hidden = yapisik || kaydir.hidden; };
@@ -36,10 +37,11 @@ export function sohbetKur() {
       h("li", null, h("button", { type: "button", onclick: () => yazma.yaz(t) }, ikon(i), h("span", null, t))))));
   bos = h("div", { class: "bos" }, bosIc);
   dokIc = h("div", { class: "ic" });
+  const altIc = h("div", { class: "alt-ic" }, dokIc, h("p", { class: "not" }, NOT));
   enAlta = h("button", { class: "btn en-alta", type: "button", hidden: true, onclick: () => { yapisik = true; dibe(); enAltaGuncelle(); } }, ikon("asagi"), "En alta in");
   kutu = yazma.kur();
   gorunum = h("section", { class: "gorunum", id: "g-sohbet", role: "tabpanel", "aria-label": "Sohbet" },
-    kaydir, bos, h("div", { class: "alt-dok" }, enAlta, dokIc, h("p", { class: "not" }, NOT)));
+    kaydir, bos, h("div", { class: "alt-dok" }, enAlta, altIc));
   addEventListener("kosum:dibe", () => { yapisik = true; });
   new ResizeObserver(() => { if (yapisik && !kaydir.hidden) dibe(); }).observe(kaydir);
   cizen("sohbet", sohbetCiz);
@@ -218,22 +220,54 @@ async function izinCevapla(id, cevap) {
 }
 export const izinReddet = () => S.izinler[0] && izinCevapla(S.izinler[0].id, "reddet");
 
+// Gözle görünmeyen ya da yazı yönünü değiştiren karakterler (satır sonu, sekme, düz boşluk dışında).
+const GORUNMEZ = /((?![\n\t ])[\p{Cc}\p{Cf}\p{Z}\p{Default_Ignorable_Code_Point}\u2800])/u;
+// Üç ve üstü boş satır ya da on altı ve üstü boşluk, komutun devamını gözden kaçırmak için kullanılabilir.
+const UZUN_BOSLUK = /((?<![^\n])(?:[ \t]*\n){3,}|[ \t]{16,})/;
+
+function gorunur(metin) {
+  const im = (yazi) => h("span", { class: "gizli-im" }, yazi);
+  return metin.split(GORUNMEZ).flatMap((parca, i) => {
+    if (i % 2) return [im("\\u" + parca.codePointAt(0).toString(16).toUpperCase().padStart(4, "0"))];
+    return parca.split(UZUN_BOSLUK).map((x, j) => {
+      if (!(j % 2)) return x;
+      return x.includes("\n") ? [im(`[${x.split("\n").length - 1} boş satır]`), "\n"] : im(`[${x.length} boşluk]`);
+    });
+  });
+}
+
 function izinKarti(z) {
   const komut = z.tur === "komut";
   const baslik = komut ? "Bu komut çalışsın mı?" : "Çalışma klasörünün dışına erişilsin mi?";
+  const metin = komut ? z.komut : z.yol || z.komut;
   const dugme = (sinif, cevap, ...ic) => h("button", { class: "btn " + sinif, type: "button", "data-odak": `izin:${z.id}:${cevap}`, onclick: () => izinCevapla(z.id, cevap) }, ic);
-  return h("section", { class: "izin", role: "alertdialog", "aria-labelledby": "izin-b-" + z.id, "aria-describedby": "izin-k-" + z.id },
+  const izinler = [dugme("pri", "birkez", "Bir kez izin ver"), komut && dugme("", "sohbette", "Bu sohbette bu komuta hep izin ver")].filter(Boolean);
+  const satir = metin.split("\n").length;
+  const devam = h("p", { class: "devam", role: "status" },
+    `${komut ? "Komutun" : "Yolun"} devamı var${satir > 1 ? ` (${satir} satır)` : ""}. İzin vermek için sonuna kadar kaydır.`);
+  // İzin düğmeleri, metnin tamamı baştan sona görülene dek kapalı. Sona atlamak sayılmaz.
+  let gorulen = 0;
+  const bak = () => {
+    if (pre.clientHeight && pre.scrollTop <= gorulen + 1) gorulen = Math.max(gorulen, pre.scrollTop + pre.clientHeight);
+    if (pre.clientHeight && gorulen >= pre.scrollHeight - 2) okunan.add(z.id);
+    const tamam = okunan.has(z.id);
+    for (const d of izinler) d.disabled = !tamam;
+    devam.hidden = tamam || !pre.clientHeight;
+  };
+  const pre = h("pre", { id: "izin-k-" + z.id, tabIndex: 0, onscroll: bak }, gorunur(metin));
+  new ResizeObserver(bak).observe(pre);
+  bak();
+  return h("section", { class: "izin", role: "alertdialog", tabIndex: -1, "data-odak": `izin:${z.id}:kart`, "aria-labelledby": "izin-b-" + z.id, "aria-describedby": "izin-k-" + z.id },
     h("h2", { id: "izin-b-" + z.id }, ikon("kalkan"), baslik),
-    h("pre", { id: "izin-k-" + z.id, tabIndex: 0 }, komut ? z.komut : z.yol || z.komut),
+    pre,
+    devam,
     h("p", null, `Klasör: ${z.klasorKisa}. ` + (komut ? "Komut bilgisayarında senin hesabınla çalışır." : "İzin verirsen Bilge bu yola erişir.")),
-    h("div", { class: "eylemler" },
-      dugme("pri", "birkez", "Bir kez izin ver"),
-      komut && dugme("", "sohbette", "Bu sohbette bu komuta hep izin ver"),
-      dugme("ghost", "reddet", "Reddet", h("kbd", null, "Esc"))));
+    h("div", { class: "eylemler" }, izinler, dugme("ghost", "reddet", "Reddet", h("kbd", null, "Esc"))));
 }
 
 function hataKutusu(x) {
-  const [baslik, metin] = hataMetni(x);
+  let [baslik, metin] = hataMetni(x);
+  if (x.tur === "internet" && S.durum?.cevrimici) [baslik, metin] = ["İnternet bağlantısı kesildi", "Bağlantı geldi, yeniden deneyebilirsin."];
   const dugme = (sinif, is, ad) => h("button", { class: "btn " + sinif, type: "button", "data-odak": "hata:" + ad, onclick: is }, ad);
   const eylemler = [];
   if (x.tur === "oturum") {
@@ -241,7 +275,7 @@ function hataKutusu(x) {
     else eylemler.push(dugme("pri", () => girisBasla("pencere"), "42 ile yeniden giriş yap"), dugme("ghost", () => girisBasla("tarayici"), "Tarayıcımda giriş yap"));
   } else if (x.tur === "uzun") eylemler.push(dugme("pri", yeniSohbet, "Yeni sohbet aç"));
   else {
-    if (x.yenidenDenenir !== false && x.tur !== "sinir") eylemler.push(dugme("pri", S.aktif ? yenidenDene : gonder, "Yeniden dene"));
+    if (x.yenidenDenenir !== false && x.tur !== "sinir") eylemler.push(dugme("pri", S.aktif && !x.gonderim ? yenidenDene : gonder, "Yeniden dene"));
     if (x.tur === "sunucu") eylemler.push(dugme("", async () => basarisiz(await cagir("ac.baglanti", "sunucu-durum")), "Sunucu durumunu aç"));
   }
   return h("div", { class: "uyari", role: "alert" }, ikon("uyari"),
@@ -252,7 +286,7 @@ function kuyrukCiz(kap) {
   const hata = S.hata || (!S.durum?.kisi ? { tur: "oturum" } : null);
   const sonModel = S.mesajlar.at(-1)?.kim === "model";
   const hazirlaniyor = !S.yukleniyor && !sonModel && !S.izinler.length && !hata && (S.gonderiliyor || calisiyorMu());
-  const imza = JSON.stringify([S.aktif, S.yukleniyor && !S.mesajlar.length, hazirlaniyor, S.izinler.map((z) => z.id), hata, !!S.girisBekliyor]);
+  const imza = JSON.stringify([S.aktif, S.yukleniyor && !S.mesajlar.length, hazirlaniyor, S.izinler.map((z) => z.id), hata, !!S.girisBekliyor, S.durum?.cevrimici]);
   if (kap.imza === imza) return;
   kap.imza = imza;
   odakKoru(kap, () => doldur(kap,
@@ -260,12 +294,12 @@ function kuyrukCiz(kap) {
     hazirlaniyor && kap === kuyruk && h("p", { class: "yaziyor" }, h("span", { class: "spin" }), "Bilge yazıyor"),
     S.izinler.map(izinKarti),
     hata && hataKutusu(hata)));
-  // Enter'a basan kullanıcı yanlışlıkla izin vermesin: açılışta odak Reddet'te.
+  // Yazmakta olan kullanıcının boşluk ya da Enter tuşu karar vermesin: odak düğmeye değil karta gider.
   const yeni = S.izinler.find((z) => !sorulan.has(z.id));
   if (yeni) {
     sorulan.add(yeni.id);
     yapisik = true;
-    kap.querySelector(`[data-odak="${CSS.escape(`izin:${yeni.id}:reddet`)}"]`)?.focus({ preventScroll: true });
+    kap.querySelector(`[data-odak="${CSS.escape(`izin:${yeni.id}:kart`)}"]`)?.focus({ preventScroll: true });
     duyur("Bilge izin istiyor.");
   }
 }

@@ -1,6 +1,10 @@
 // Ekrandaki sabit metinler.
 export const MAC = /Mac/.test(navigator.platform);
 export const kisayol = (t) => (MAC ? "⌘ " : "Ctrl ") + t;
+// Mac klavyelerinde Del tuşu yok.
+export const SIL_TUSU = MAC ? "⌘ ⌫" : "Del";
+// Ana sürecin kabul ettiği en uzun mesaj.
+export const METIN_SINIRI = 24000;
 
 export const GIRIS_METNI = "Koşum, 42 İstanbul Yapay Zekâ Kulübü'nün yerli ve milli yapay zekâmız Bilge ile sohbet ve çeviri yapman için hazırladığı bir öğrenci projesidir. Resmî bir TÜBİTAK hizmeti değildir; yapay zekâ yanılabilir, önemli bilgiyi kontrol et.";
 export const HAKKINDA = "Sohbette bağımsız bir geliştiricinin Bilge-9B üzerine eğittiği model, çeviride TÜBİTAK BİLGEM'in Gemma tabanlı Bilge çeviri modeli çalışır. Karşındaki bir insan değil, yapay zekâdır. Cevaplar yanlış, eksik, eski ya da taraflı olabilir; siyasi ve tarihî konularda kesin bilgi sayma, uzman görüşü yerine kullanma.";
@@ -24,7 +28,7 @@ export const GIRIS_HATASI = {
 
 // [başlık, açıklama]; açıklama yoksa ana süreçten gelen mesaj gösterilir.
 export const HATA = {
-  sunucu: ["Kulübün model sunucusu kapalı", "Yazdığın mesaj duruyor. Sunucu açılınca yeniden gönder."],
+  sunucu: ["Kulübün model sunucusu kapalı", "Sunucu açılınca Yeniden dene düğmesine bas."],
   yogun: ["Aynı anda çok istek var", "Önceki cevabın bitmesini bekle, sonra yeniden dene."],
   oturum: ["Oturumun süresi doldu", "Sohbetlerin bilgisayarında duruyor. Devam etmek için yeniden giriş yap."],
   internet: ["İnternet bağlantısı yok", "Bağlantı gelince Koşum kendisi fark eder. Eski sohbetlerini okuyabilirsin."],

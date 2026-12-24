@@ -1,0 +1,112 @@
+// OpenCode'un içinde çalışan eklenti; motor her açılışta eklenti klasörüne kopyalar. Yalnız Node modülleri kullanır.
+// OpenCode'un tek başına kapatmadığı açıklar burada kapanır: sorulmadan çalışan komut, klasörden kaçan dosya yolu.
+import fs from "node:fs"; import path from "node:path";
+
+const WIN = process.platform === "win32";
+const PS = /^(pwsh|powershell)(\.exe)?$/i;
+
+// OpenCode izni komutta bulduğu "command" düğümleri için sorar; yalnız yönlendirme, [[ ]], cd gibi biçimlerde hiç sormaz.
+// Başa eklenen boş komut her seferinde sordurur. İçinde çalışma klasörü de durur: kart onu gösterir,
+// "bu sohbette hep izin ver" de klasörü hesaba katar. donustur.mjs bu satırı ayıklar.
+const ONEK = /^(?:: kosum:[A-Za-z0-9_-]*;|Out-Null # kosum:[A-Za-z0-9_-]*)\n/;
+function onekle(komut, klasor, kabuk) {
+  const k = Buffer.from(klasor).toString("base64url");
+  return (PS.test(path.basename(kabuk)) ? `Out-Null # kosum:${k}\n` : `: kosum:${k};\n`) + komut;
+}
+
+// Yolun her parçasındaki bağı izler (hedefi henüz olmayan bağlar dahil) ve işletim sisteminin yazdığı harflerle döner.
+function gercek(yol) {
+  const bol = (y) => y.split(WIN ? /[\\/]/ : "/");
+  let su = path.parse(yol).root, bag = 0;
+  const parcalar = bol(yol.slice(su.length));
+  while (parcalar.length) {
+    const ad = parcalar.shift();
+    if (!ad || ad === ".") continue;
+    if (ad === "..") { su = path.dirname(su); continue; }
+    const sonraki = path.join(su, ad);
+    let hedef = null;
+    try { if (fs.lstatSync(sonraki).isSymbolicLink()) hedef = fs.readlinkSync(sonraki); } catch {}
+    if (hedef === null) { su = sonraki; continue; }
+    if (++bag > 40) throw new Error("Bu yol kendine dönen bir bağ içeriyor.");
+    const kok = path.isAbsolute(hedef) ? path.parse(hedef).root : "";
+    if (kok) su = kok;
+    parcalar.unshift(...bol(hedef.slice(kok.length)));
+  }
+  const kalan = [];
+  for (let v = su; ; v = path.dirname(v)) {
+    try { return path.join(fs.realpathSync.native(v), ...kalan); } catch {}
+    if (path.dirname(v) === v) return su;
+    kalan.unshift(path.basename(v));
+  }
+}
+
+const icinde = (yol, kok) => { const r = path.relative(kok, yol); return r !== ".." && !r.startsWith(".." + path.sep) && !path.isAbsolute(r); };
+// Windows ".git." ya da ".git::$INDEX_ALLOCATION" yazımını da .git sayar.
+const gitMi = (yol) => yol.split(path.sep).some((p) => (WIN ? p.split(":")[0].replace(/[. ]+$/, "") : p).toLowerCase() === ".git");
+
+export const Kosum = async ({ directory, worktree }) => {
+  const kabuk = process.env.KOSUM_KABUK || "";
+  const korunan = JSON.parse(process.env.KOSUM_KORU || "[]").map(gercek);
+  // Uzun komut çıktıları buraya yazılır ve modelden okuması istenir.
+  const ciktilar = gercek(path.join(process.env.HOME || "", ".local", "share", "opencode", "tool-output"));
+  const soruldu = new Set();
+
+  function dosyaDenetle(arac, dosya) {
+    if (typeof dosya !== "string" || !dosya) return;
+    const duz = path.resolve(directory, dosya);
+    // ".." bir bağdan sonra gelirse düz yazımla gerçek yer ayrışır; ikisine de bakılır.
+    const yerler = [gercek(path.isAbsolute(dosya) ? dosya : directory + path.sep + dosya), gercek(duz)];
+    const okuma = arac === "read";
+    if (okuma && yerler.every((y) => icinde(y, ciktilar))) return;
+    if (yerler.some((y) => korunan.some((k) => icinde(y, k)))) throw new Error("Koşum'un kendi dosyalarına erişilemez.");
+    if (!okuma && yerler.some(gitMi)) throw new Error(".git klasörü doğrudan değiştirilemez.");
+    // OpenCode klasörün ya da git deposunun içinde görünen yolu sormaz; gerçek yeri seçilen klasörde olmalı.
+    const sorulmaz = icinde(duz, directory) || (worktree !== "/" && icinde(duz, worktree));
+    const klasor = gercek(directory);
+    if (sorulmaz && yerler.some((y) => !icinde(y, klasor))) {
+      throw new Error(icinde(duz, directory) ? "Bu yol bir bağ üzerinden çalışma klasörünün dışına çıkıyor." : "Bu dosya çalışma klasörünün dışında.");
+    }
+  }
+
+  // OpenCode bir dosyayı okurken yanındaki bu dosyaları da kendiliğinden modele verir; onlar da aynı kurala uyar.
+  function yonergeDenetle(dosya) {
+    if (typeof dosya !== "string" || !dosya) return;
+    for (let d = path.dirname(path.resolve(directory, dosya)); d !== directory && icinde(d, directory); d = path.dirname(d)) {
+      for (const ad of ["AGENTS.md", "CLAUDE.md", "CONTEXT.md"]) dosyaDenetle("read", path.join(d, ad));
+    }
+  }
+
+  return {
+    "tool.execute.before": async ({ tool, sessionID, callID }, { args }) => {
+      if (tool === "bash") {
+        soruldu.delete(sessionID + " " + callID);
+        if (typeof args.command === "string") args.command = onekle(args.command, gercek(path.resolve(directory, args.workdir || ".")), kabuk);
+      } else if (["read", "write", "edit"].includes(tool)) {
+        dosyaDenetle(tool, args.filePath);
+        if (tool === "read") yonergeDenetle(args.filePath);
+      } else if (tool !== "invalid") throw new Error("Bu araç Koşum'da kapalı.");
+    },
+    event: async ({ event }) => {
+      const p = event.properties;
+      if (event.type === "permission.asked" && p.permission === "bash") soruldu.add(p.sessionID + " " + p.tool?.callID);
+    },
+    // Komut başlamadan hemen önce çağrılır. İzni hiç sorulmamış komut, nasıl yazılmış olursa olsun çalışmaz.
+    // Ortamda araca ait sırlar boşaltılır (bu kanca ortamı yalnız ezebilir), ev kullanıcının gerçek evine döner.
+    "shell.env": async ({ sessionID, callID }, cikti) => {
+      if (callID) {
+        const a = sessionID + " " + callID;
+        for (let i = 0; i < 100 && !soruldu.has(a); i++) await new Promise((t) => setTimeout(t, 20));
+        if (!soruldu.delete(a)) throw new Error("Komut için izin sorulamadı, çalıştırılmadı.");
+      }
+      const ev = process.env.KOSUM_EV;
+      Object.assign(cikti.env, { OPENCODE_SERVER_PASSWORD: "", MODEL_SIR: "", KOSUM_KAPI: "", KOSUM_EV: "", KOSUM_KORU: "", KOSUM_KABUK: "", HOME: ev }, WIN ? { USERPROFILE: ev } : {});
+    },
+    // Modelin gördüğü geçmişte eklenen satır bulunmaz, yoksa taklit etmeye başlar.
+    "experimental.chat.messages.transform": async (_, { messages }) => {
+      for (const m of messages) for (const p of m.parts) {
+        const g = p.type === "tool" && p.tool === "bash" ? p.state?.input : null;
+        if (typeof g?.command === "string") g.command = g.command.replace(ONEK, "");
+      }
+    },
+  };
+};

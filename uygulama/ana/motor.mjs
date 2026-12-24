@@ -3,15 +3,10 @@
 import { spawn, spawnSync } from "node:child_process"; import crypto from "node:crypto"; import fs from "node:fs"; import path from "node:path";
 import { WIN, EV, VERI, UYGULAMA, PROGRAM, KosumHata, gunluk, yaz, ayarOku, sseOku } from "./ortak.mjs";
 
-// Komut çalıştırılırken araca ait sırlar boşaltılır, ev klasörü kullanıcının gerçek evine döner.
-// OpenCode'un shell.env kancası ortamı yalnız ezebilir, silemez.
-const EKLENTI = `export const KosumOrtam = async () => ({
-  "shell.env": async (_, cikti) => {
-    const ev = process.env.KOSUM_EV;
-    Object.assign(cikti.env, { OPENCODE_SERVER_PASSWORD: "", MODEL_SIR: "", KOSUM_KAPI: "", KOSUM_EV: "", HOME: ev }, process.platform === "win32" ? { USERPROFILE: ev } : {});
-  },
-});
-`;
+// Komutların çalıştığı kabuk sabittir: eklentinin eklediği satır kabuğa göre yazılır. KOSUM_KABUK yalnız deneme için.
+const KABUK = () => process.env.KOSUM_KABUK || (WIN ? "powershell.exe" : "/bin/bash");
+// Dosya araçlarının hiç dokunamayacağı yerler: veri, program ve uygulamanın kendisi.
+const KORUNAN = JSON.stringify([VERI, PROGRAM, UYGULAMA]);
 
 export function ikiliBul() {
   const ad = WIN ? "opencode.exe" : "opencode";
@@ -21,14 +16,18 @@ export function ikiliBul() {
 // OpenCode'un verisi ayrı bir evde durur; eski sürümün sohbetleri de oradadır.
 function ayarKlasoru() {
   const ev = path.join(VERI, "ev"), a = path.join(ev, ".config", "opencode");
+  // Buralara sonradan konmuş eklenti, ayar ya da anahtar bir sonraki açılışta çalışmasın: her seferinde baştan kurulur.
+  // Sohbetler ev/.local/share altında durur, onlara dokunulmaz.
+  for (const eski of [".config", ".opencode", ".gitconfig", ".local/share/opencode/auth.json"]) fs.rmSync(path.join(ev, eski), { recursive: true, force: true });
   fs.mkdirSync(path.join(a, "plugin"), { recursive: true, mode: 0o700 });
   // İlk açılışta OpenCode ayar klasörüne bir eklenti paketi kurmaya çalışıp donuyor. Paket kurulu görünürse denemiyor.
   const EK = { "@opencode-ai/plugin": "*" };
   fs.mkdirSync(path.join(a, "node_modules"), { recursive: true });
-  yaz(path.join(a, "opencode.json"), fs.readFileSync(path.join(UYGULAMA, "opencode.json")));
+  const ayar = JSON.parse(fs.readFileSync(path.join(UYGULAMA, "opencode.json"), "utf8"));
+  yaz(path.join(a, "opencode.json"), JSON.stringify({ ...ayar, shell: KABUK() }));
   yaz(path.join(a, "package.json"), JSON.stringify({ dependencies: EK }));
   yaz(path.join(a, "package-lock.json"), JSON.stringify({ lockfileVersion: 3, packages: { "": { dependencies: EK } } }));
-  yaz(path.join(a, "plugin", "kosum-ortam.js"), EKLENTI);
+  yaz(path.join(a, "plugin", "kosum.js"), fs.readFileSync(path.join(UYGULAMA, "ana", "eklenti.mjs")));
   return ev;
 }
 
@@ -90,9 +89,9 @@ export function motorKur({ vekil, durum: bildir, olay, baglandi }) {
     try {
       const ev = ayarKlasoru(), ortam = {};
       // Kullanıcının OPENCODE_* ayarları bizim izin kurallarımızı ezebilir; hiçbiri geçmez.
-      for (const [a, d] of Object.entries(process.env)) if (!/^(OPENCODE_|XDG_|ELECTRON_|BUN_)|^(NODE_OPTIONS|MODEL_SIR|KOSUM_KAPI)$/i.test(a)) ortam[a] = d;
+      for (const [a, d] of Object.entries(process.env)) if (!/^(OPENCODE_|XDG_|ELECTRON_|BUN_)|^(NODE_OPTIONS|MODEL_SIR|KOSUM_KAPI|KOSUM_KORU|KOSUM_KABUK)$/i.test(a)) ortam[a] = d;
       Object.assign(ortam, {
-        HOME: ev, ...(WIN ? { USERPROFILE: ev } : {}), KOSUM_EV: EV, BROWSER: "true", NO_PROXY: [process.env.NO_PROXY, "127.0.0.1,localhost"].filter(Boolean).join(","),
+        HOME: ev, ...(WIN ? { USERPROFILE: ev } : {}), KOSUM_EV: EV, KOSUM_KORU: KORUNAN, KOSUM_KABUK: KABUK(), BROWSER: "true", NO_PROXY: [process.env.NO_PROXY, "127.0.0.1,localhost"].filter(Boolean).join(","),
         OPENCODE_SERVER_PASSWORD: parola, MODEL_SIR: vekil.sir, KOSUM_KAPI: String(vekil.kapi),
         OPENCODE_DISABLE_AUTOUPDATE: "1", OPENCODE_DISABLE_MODELS_FETCH: "1", OPENCODE_DISABLE_LSP_DOWNLOAD: "1", OPENCODE_DISABLE_CLAUDE_CODE: "1", OPENCODE_DISABLE_PROJECT_CONFIG: "1", OPENCODE_DISABLE_EXTERNAL_SKILLS: "1",
       });

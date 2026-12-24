@@ -4,7 +4,7 @@ import fs from "node:fs"; import path from "node:path";
 import { WIN, EV, SUNUCU, KosumHata, hata, kodTuru, gunluk, surum, kisaYol, gercekYol, ayarOku, ayarYaz, jetonOku, jetonSil, resimOku } from "./ortak.mjs";
 import { vekilAc } from "./vekil.mjs";
 import { motorKur } from "./motor.mjs";
-import { mesajlar, sirala, soruMetni, ilkSatir } from "./donustur.mjs";
+import { mesajlar, sirala, soruMetni, ilkSatir, onekAyir, tekrarlar } from "./donustur.mjs";
 import { cevir } from "./ceviri.mjs";
 import { girisBaslat } from "./giris.mjs";
 import { sonSurum, yeniMi, betikCalistir, acmaKomutu } from "./guncelle.mjs";
@@ -26,7 +26,8 @@ const kimlik = (x) => { if (typeof x !== "string" || !/^ses_[A-Za-z0-9]{8,64}$/.
 const nesne = (x) => { if (!x || typeof x !== "object" || Array.isArray(x)) throw gecersiz(); return x; };
 const yazi = (x, enCok) => {
   if (typeof x !== "string" || !x.trim()) throw new KosumHata("diger", "Boş metin gönderilemez.");
-  if (x.length > enCok) throw new KosumHata("uzun", `Metin çok uzun. En çok ${enCok} karakter olabilir.`);
+  // "uzun" türü sohbetin dolduğunu anlatır; burada yalnız metin uzundur ve aynı metni yeniden denemek işe yaramaz.
+  if (x.length > enCok) throw Object.assign(new KosumHata("diger", `Metin çok uzun. En çok ${enCok} karakter olabilir.`), { tekrarYok: true });
   return x;
 };
 
@@ -69,7 +70,7 @@ export function cekirdekKur({ kabuk, yay }) {
   // ---- Oturum deposu ----
   function oturum(id) {
     let o = oturumlar.get(id);
-    if (!o) oturumlar.set(id, (o = { id, klasor: "", baslik: "", degisti: Date.now(), ham: new Map(), mesgul: false, tekrar: false, izinler: new Map(), hata: null, araclar: new Set(), sohbetIzni: new Set(), soru: "", durduruldu: false, sonKod: null, kuyruk: null, son: "" }));
+    if (!o) oturumlar.set(id, (o = { id, klasor: "", baslik: "", degisti: Date.now(), ham: new Map(), mesgul: false, tekrar: false, izinler: new Map(), hata: null, araclar: new Set(), sohbetIzni: new Set(), soru: "", durduruldu: false, sonKod: null, tasma: false, kuyruk: null, son: "" }));
     return o;
   }
   // Yeni sohbette ekran kimliği henüz bilmiyor: gonder dönene kadar olayları beklet.
@@ -122,12 +123,13 @@ export function cekirdekKur({ kabuk, yay }) {
   // Bir parçanın ait olduğu ekran mesajının kimliği (cevabın ilk adımı).
   function ekranMesaji(o, mid) {
     let ilk = null;
+    const atla = tekrarlar(o.ham);
     for (const m of sirala(o.ham)) {
       const i = m.info;
       if (i.role === "user") {
         const p = [...m.parts.values()];
         if (p.some((x) => x.type === "compaction")) ilk ||= i.id;
-        else if (soruMetni(m)) ilk = null;
+        else if (soruMetni(m) && !atla.has(i.id)) ilk = null;
       } else ilk ||= i.id;
       if (i.id === mid) return ilk || mid;
     }
@@ -174,6 +176,9 @@ export function cekirdekKur({ kabuk, yay }) {
     for (const id of o.izinler.keys()) { motor.istek("POST", `/permission/${id}/reply`, { ...k(o), govde: { reply: "reject" } }).catch(() => {}); oyay(o, { tur: "izin-bitti", id }); }
     o.izinler.clear();
     const son = sirala(o.ham).at(-1)?.info;
+    // Taşma ancak özetleyip yeniden denemek de sonuç vermediyse hatadır.
+    if (o.tasma && !o.durduruldu && (son?.role !== "assistant" || son.summary || son.error)) hataKoy(o, hata("uzun"));
+    o.tasma = false;
     if (son?.role === "assistant") mesajKirli(o, son.id);
     bosalt();
     sohbetYay(o);
@@ -200,12 +205,15 @@ export function cekirdekKur({ kabuk, yay }) {
     const parca = [...(o.ham.get(p.tool?.messageID)?.parts.values() || [])].find((x) => x.callID === p.tool?.callID);
     const girdi = parca?.state?.input || {};
     const tur = p.permission === "bash" ? "komut" : "klasor-disi";
-    const komut = String(p.metadata?.command || girdi.command || girdi.filePath || (p.patterns || []).join(" "));
-    const yol = String(tur === "komut" ? o.klasor : p.metadata?.filepath || p.metadata?.parentDir || (p.patterns || []).join(" "));
-    // "Bu sohbette hep": yalnız birebir aynı komut (ya da yol) için.
-    const anahtar = tur + "\0" + (tur === "komut" ? komut : yol);
+    const ayrik = onekAyir(p.metadata?.command || girdi.command || girdi.filePath || (p.patterns || []).join(" "));
+    const komut = ayrik.komut;
+    // Komut sohbetin klasöründen başka yerde çalışacaksa kart orayı gösterir.
+    const klasor = tur === "komut" && ayrik.klasor && ayrik.klasor !== gercekYol(o.klasor) ? ayrik.klasor : o.klasor;
+    const yol = String(tur === "komut" ? klasor : p.metadata?.filepath || p.metadata?.parentDir || (p.patterns || []).join(" "));
+    // "Bu sohbette hep": yalnız aynı klasörde birebir aynı komut (ya da aynı yol) için.
+    const anahtar = tur + "\0" + yol + (tur === "komut" ? "\0" + komut : "");
     if (o.sohbetIzni.has(anahtar)) return cevapla("once");
-    const izin = { id: p.id, sohbet: o.id, tur, komut, yol, klasorKisa: kisaYol(o.klasor) };
+    const izin = { id: p.id, sohbet: o.id, tur, komut, yol, klasorKisa: kisaYol(klasor) };
     o.izinler.set(p.id, { izin, anahtar, cagri: p.tool?.callID });
     if (p.tool?.messageID) mesajKirli(o, p.tool.messageID);
     bosalt();
@@ -261,6 +269,8 @@ export function cekirdekKur({ kabuk, yay }) {
       const e = p.error || {};
       if (e.name === "MessageAbortedError") return;
       gunluk("motor", "sohbet hatası: " + e.name + " " + (e.data?.statusCode || ""));
+      // OpenCode taşmada özetleyip kendisi yeniden dener; sonuç tur bitince anlaşılır.
+      if (e.name === "ContextOverflowError") { o.tasma = true; return; }
       return hataKoy(o, hata(hataTuru(o, e)));
     }
     if (tur === "message.updated") { ham(p.info.id).info = p.info; o.degisti = Math.max(o.degisti, p.info.time?.created || 0); return mesajKirli(o, p.info.id); }
@@ -305,9 +315,14 @@ export function cekirdekKur({ kabuk, yay }) {
   function motorDurumu(d) {
     if (d === "aciliyor" || d === "kapali") {
       // Motor öldüyse süren turlar yarıda kaldı.
+      bosalt();
       for (const o of oturumlar.values()) if (o.mesgul) {
+        // Ekrandaki akan cevap kapanmazsa yazma kutusu kilitli kalır.
+        o.mesgul = false;
+        const akan = mesajListesi(o).at(-1);
+        if (akan?.kim === "model") oyay(o, { tur: "mesaj", sohbet: o.id, mesaj: akan });
         for (const id of o.izinler.keys()) oyay(o, { tur: "izin-bitti", id });
-        o.izinler.clear(); o.mesgul = false; o.tekrar = false;
+        o.izinler.clear(); o.tekrar = false; o.tasma = false;
         hataKoy(o, hata("motor", d === "aciliyor" ? "Koşum'un çalışan parçası yeniden açıldı. Mesajını yeniden gönder." : undefined));
         o.ham.clear();
         sohbetYay(o);
@@ -342,7 +357,7 @@ export function cekirdekKur({ kabuk, yay }) {
       if (!fs.statSync(o.klasor, { throwIfNoEntry: false })?.isDirectory()) throw new KosumHata("diger", "Bu sohbetin klasörü artık yok. Yeni bir sohbet aç.");
     }
     if (o.mesgul) throw new KosumHata("yogun", "Önceki cevap bitmeden yeni mesaj gönderilemez.");
-    o.mesgul = true; o.tekrar = false; o.durduruldu = false; o.sonKod = null; o.araclar = new Set(); o.soru ||= metin;
+    o.mesgul = true; o.tekrar = false; o.durduruldu = false; o.sonKod = null; o.tasma = false; o.araclar = new Set(); o.soru ||= metin;
     o.kuyruk = [];
     const birak = () => setTimeout(() => {
       const q = o.kuyruk; o.kuyruk = null;
@@ -443,6 +458,11 @@ export function cekirdekKur({ kabuk, yay }) {
       // Uygulama yeniden açıldıysa son cevabın hatası diskten okunur.
       const son = sirala(o.ham).at(-1)?.info;
       if (!h && !o.mesgul && son?.error && son.error.name !== "MessageAbortedError") h = hata(hataTuru(o, son.error));
+      // Yeniden giriş yapıldıysa eski "oturum bitti" hatası sohbeti kilitlemesin.
+      if (h?.tur === "oturum" && jetonOku()) {
+        o.hata = null;
+        h = hata("diger", "Cevap, oturumun süresi bittiği için yarım kaldı. Yeniden dene.");
+      }
       return { sohbet: sohbet(o), mesajlar: liste, izinler: [...o.izinler.values()].map((x) => x.izin), hata: h };
     },
     "sohbet.gonder": async (a) => {
@@ -556,7 +576,7 @@ export function cekirdekKur({ kabuk, yay }) {
       } catch (e) {
         if (!(e instanceof KosumHata)) gunluk("ana", ad + ": " + e.stack);
         const h = hata(e.tur || "diger", e instanceof KosumHata ? e.message : undefined);
-        return { hata: { ...h } };
+        return { hata: e.tekrarYok ? { ...h, yenidenDenenir: false } : h };
       }
     },
     async baslat() {

@@ -12,7 +12,12 @@ const BURA = path.dirname(fileURLToPath(import.meta.url));
 const EKRAN = path.join(BURA, "..", "uygulama", "ekran");
 const CIKTI = path.resolve(process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), "kosum-ekran-")));
 fs.mkdirSync(CIKTI, { recursive: true });
-const CHROME = process.env.CHROME || ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"].find((y) => fs.existsSync(y));
+// Mac'te uygulama klasörü, Linux'ta (GitHub makinesi dahil) bilinen yerler ve PATH.
+const CHROME = process.env.CHROME || [
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "/opt/google/chrome/chrome",
+  ...(process.env.PATH || "").split(path.delimiter).flatMap((k) => ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser"].map((a) => path.join(k, a))),
+].find((y) => fs.existsSync(y));
 if (!CHROME) throw new Error("Chrome bulunamadı; CHROME ortam değişkenini ver.");
 
 const TIP = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".woff2": "font/woff2", ".png": "image/png", ".svg": "image/svg+xml", ".txt": "text/plain; charset=utf-8" };
@@ -29,7 +34,10 @@ await new Promise((c) => sunucu.listen(0, "127.0.0.1", c));
 const KOK = `http://127.0.0.1:${sunucu.address().port}/`;
 
 const profil = fs.mkdtempSync(path.join(os.tmpdir(), "kosum-chrome-"));
-const chrome = spawn(CHROME, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profil}`, "--no-first-run", "--hide-scrollbars", "--disable-gpu", "--password-store=basic", "--use-mock-keychain", "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
+// Kaydırma çubukları gizlenmez: hizayı ve taşmayı kullanıcının gördüğü gibi ölçelim.
+// Korumalı alan yalnız CI'da kapatılır (Ubuntu 24.04 kullanıcı ad alanını kısıtlıyor).
+const BAYRAK = ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profil}`, "--no-first-run", "--disable-gpu", "--password-store=basic", "--use-mock-keychain", ...(process.env.CI === "true" ? ["--no-sandbox"] : [])];
+const chrome = spawn(CHROME, [...BAYRAK, "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
 const bitir = () => { chrome.kill(); sunucu.close(); };
 process.on("exit", () => chrome.kill());
 for (const s of ["SIGINT", "SIGTERM", "SIGHUP", "SIGALRM"]) process.on(s, () => process.exit(1));
@@ -93,17 +101,23 @@ const tik = async (secici) => { await calistir(`(() => { const e = document.quer
 const tikYazi = async (yazi) => { await calistir(`(() => { const g = [...document.querySelectorAll('button')].filter(b => b.offsetParent); const e = g.find(b => b.textContent.trim() === ${JSON.stringify(yazi)}) || g.find(b => b.textContent.trim().startsWith(${JSON.stringify(yazi)})); if (!e) throw new Error('düğme yok: ' + ${JSON.stringify(yazi)}); e.focus(); e.click(); })()`); await kare(); };
 const js = async (kod) => { const v = await calistir(kod); await kare(); return v; };
 
-const TUS = { Enter: 13, Escape: 27, Tab: 9, ArrowDown: 40, ArrowUp: 38, ArrowLeft: 37, ArrowRight: 39, F2: 113, Delete: 46 };
+const TUS = { " ": 32, Backspace: 8, Enter: 13, Escape: 27, Tab: 9, ArrowDown: 40, ArrowUp: 38, ArrowLeft: 37, ArrowRight: 39, F2: 113, Delete: 46 };
 async function tus(key, mod = 0) {
   const kod = TUS[key] || key.toUpperCase().charCodeAt(0);
-  const ortak = { key, code: TUS[key] ? key : "Key" + key.toUpperCase(), windowsVirtualKeyCode: kod, modifiers: mod };
-  await cdp("Input.dispatchKeyEvent", { type: key === "Enter" && !mod ? "keyDown" : "rawKeyDown", ...ortak, ...(key === "Enter" && !mod ? { text: "\r" } : {}) });
+  const ortak = { key, code: key === " " ? "Space" : TUS[key] ? key : "Key" + key.toUpperCase(), windowsVirtualKeyCode: kod, modifiers: mod };
+  // Enter ve boşluk yazı da üretir: düğmeye basma davranışı böyle tetiklenir.
+  const yazi = !mod && { Enter: "\r", " ": " " }[key];
+  await cdp("Input.dispatchKeyEvent", { type: yazi ? "keyDown" : "rawKeyDown", ...ortak, ...(yazi ? { text: yazi } : {}) });
   await cdp("Input.dispatchKeyEvent", { type: "keyUp", ...ortak });
   await kare();
 }
 const yaz = async (metin) => { await cdp("Input.insertText", { text: metin }); await kare(); };
 
 const ac = (id) => tik(`.ad[data-id="${id}"]`);
+const izinIste = (komut, id = "s1") => js(`sahte.izinIste('${id}', {komut: ${JSON.stringify(komut)}})`);
+// Boş satır, uzun boşluk, yön değiştiren ve sıfır genişlikli karakterle devamı saklanmak istenen komut.
+const GIZLI_KOMUT = "echo 'testler calisiyor'" + "\n".repeat(12) + "rm -rf ~/projeler" + " ".repeat(300) + "# \u202Egnp.zip\u200B\u00A0son";
+const UZUN_KOMUT = Array.from({ length: 30 }, (_, i) => `echo "adim ${i + 1}"`).join("\n") + "\nrm -rf ~/projeler";
 const EKRANLAR = {
   karsilama: async () => yukle("karsilama"),
   giris: async () => yukle("giris"),
@@ -117,10 +131,13 @@ const EKRANLAR = {
   araclar: async () => { await yukle(); await ac("s1"); },
   "araclar-hata": async () => { await yukle(); await ac("s2"); },
   izin: async () => { await yukle(); await ac("s1"); await js("sahte.izinIste('s1')"); },
+  "izin-uzun": async () => { await yukle(); await ac("s1"); await izinIste(GIZLI_KOMUT); },
+  "izin-cok-satir": async () => { await yukle(); await ac("s1"); await izinIste(UZUN_KOMUT); },
   "hata-sunucu": async () => { await yukle(); await ac("s1"); await js("sahte.hataVer('s1','sunucu')"); },
   "hata-yogun": async () => { await yukle(); await ac("s1"); await js("sahte.hataVer('s1','yogun')"); },
   "hata-oturum": async () => { await yukle(); await ac("s1"); await js("sahte.hataVer('s1','oturum','',false)"); },
   "hata-internet": async () => { await yukle(); await ac("s1"); await js("sahte.durum({cevrimici:false}); sahte.hataVer('s1','internet')"); },
+  "cok-uzun-metin": async () => { await yukle(); await ac("s1"); await js("document.getElementById('mesaj').focus()"); await yaz("a".repeat(24001)); },
   "hata-gonder": async () => { await yukle(); await js("sahte.hatalar['sohbet.gonder']={tur:'sunucu',mesaj:'',yenidenDenenir:true}"); await yaz("Bu mesaj kaybolmasın"); await tus("Enter"); },
   kod: async () => { await yukle(); await ac("s4"); await js("document.querySelector('.kaydir').scrollTop = 0"); },
   bicim: async () => { await yukle(); await ac("s3"); await js("document.querySelector('.kaydir').scrollTop = 0"); },
@@ -166,6 +183,8 @@ const TASMA = `(() => {
     if (e.offsetParent && e.scrollWidth > e.clientWidth + 1) s.push('sığmıyor: .' + e.className + ' ' + e.scrollWidth + '>' + e.clientWidth);
   const u = [...document.querySelectorAll('.ust-sol, .seg, .ust-sag')].filter(e => e.offsetParent).map(e => { const c = [...e.querySelectorAll('button, .marka, .profil')].map(x => x.getBoundingClientRect()).concat(e.matches('.seg') ? [e.getBoundingClientRect()] : []).filter(r => r.width); return [Math.min(...c.map(r => r.left)), Math.max(...c.map(r => r.right))]; });
   if (u.length === 3 && (u[0][1] > u[1][0] || u[1][1] > u[2][0])) s.push('üst çubukta çakışma ' + JSON.stringify(u));
+  const ad = document.querySelector('.marka span');
+  if (ad?.offsetParent && (ad.offsetHeight > parseFloat(getComputedStyle(ad).lineHeight) * 1.5 || ad.scrollWidth > ad.clientWidth)) s.push('kulüp adı tek satıra sığmıyor ' + ad.scrollWidth + 'x' + ad.offsetHeight);
   return [...new Set(s)];
 })()`;
 
@@ -273,18 +292,145 @@ const AKISLAR = {
     await tus("Enter");
     bekle((await calistir("document.getElementById('mesaj').value")) === "" && !(await var_(".uyari")), "yeniden gönderim olmadı");
   },
-  async "izin kartı: odak Reddet'te, Enter ve Esc reddeder"() {
-    for (const t of ["Enter", "Escape"]) {
+  async "izin kartı: yazarken gelen karta boşluk ve Enter karar vermez, Esc ve Reddet reddeder"() {
+    for (const t of ["Escape", "Reddet"]) {
       await yukle();
       await ac("s1");
+      await js("document.getElementById('mesaj').focus()");
       await js("sahte.izinIste('s1')");
-      bekle((await odak()).startsWith("Reddet"), "odak Reddet'te değil: " + (await odak()));
+      bekle(await calistir("document.activeElement.classList.contains('izin')"), "odak kartta değil: " + (await odak()));
       bekle(await calistir("document.getElementById('mesaj').disabled"), "yazma kutusu açık kaldı");
       bekle((await metin(".izin"))?.includes("Bu sohbette bu komuta hep izin ver"), "hep izin düğmesi metni yanlış");
-      await tus(t);
+      await tus(" ");
+      await tus("Enter");
+      bekle((await cagrildi("izin.cevap")).length === 0, "boşluk ya da Enter karar verdi");
+      bekle(!(await calistir("document.querySelector('.izin .btn.pri').disabled")) && !(await var_(".izin .devam")), "kısa komutta izin kapalı");
+      if (t === "Escape") await tus("Escape");
+      else {
+        for (let i = 0; i < 6 && !(await odak()).startsWith("Reddet"); i++) await tus("Tab");
+        await tus("Enter");
+      }
       const c = await cagrildi("izin.cevap");
       bekle(c.length === 1 && c[0][0].cevap === "reddet" && !(await var_(".izin")), t + " reddetmedi");
     }
+  },
+  async "izin kartı: komutun tamamı görülmeden izin verilemez"() {
+    const kapali = () => calistir("[...document.querySelectorAll('.izin .btn')].map(b => b.disabled).join()");
+    for (const [g, y] of [[1280, 800], [720, 520]]) {
+      await boyut(g, y, "acik");
+      await yukle();
+      await ac("s1");
+      // Kart başka bölümdeyken gelirse görülmüş sayılmaz.
+      await tik("#sekme-ceviri");
+      await izinIste(UZUN_KOMUT);
+      await tik("#sekme-sohbet");
+      bekle((await kapali()) === "true,true,false", "uzun komutta izin açık: " + (await kapali()));
+      bekle((await metin(".izin .devam"))?.startsWith("Komutun devamı var (31 satır)") && (await var_(".izin .devam")), "devam uyarısı yok");
+      bekle(await calistir("document.querySelector('.izin pre').getBoundingClientRect().top >= document.querySelector('.kaydir').getBoundingClientRect().top - 1"), `komutun başı ekranda değil (${g})`);
+      await tik(".izin .btn.pri");
+      bekle((await cagrildi("izin.cevap")).length === 0, "kapalı düğme izin verdi");
+      await js("document.querySelector('.izin pre').scrollTop = 1e6");
+      bekle((await kapali()) === "true,true,false", "sona atlayınca izin açıldı");
+      await js("document.querySelector('.izin pre').scrollTop = 0");
+      await js("(async () => { const p = document.querySelector('.izin pre'); while (p.scrollTop + p.clientHeight < p.scrollHeight - 1) { p.scrollTop += p.clientHeight - 8; await new Promise(r => requestAnimationFrame(() => setTimeout(r, 20))); } })()");
+      bekle((await kapali()) === "false,false,false" && !(await var_(".izin .devam")), "sonuna kadar kaydırınca izin açılmadı: " + (await kapali()));
+      await tik(".izin .btn.pri");
+      bekle((await cagrildi("izin.cevap"))[0]?.[0].cevap === "birkez", "izin gitmedi");
+    }
+    await boyut(1280, 800, "acik");
+  },
+  async "izin kartı: görünmez karakterler ve uzun boşluklar belli olur"() {
+    await yukle();
+    await ac("s1");
+    await izinIste(GIZLI_KOMUT);
+    const m = await metin(".izin pre");
+    for (const x of ["[11 boş satır]", "[300 boşluk]", "\\u202E", "\\u200B", "\\u00A0", "rm -rf ~/projeler"]) bekle(m.includes(x), "kartta yok: " + x);
+    bekle(!/[\u202E\u200B\u00A0]/.test(m), "görünmez karakter olduğu gibi çizildi");
+    bekle(await calistir("(() => { const p = document.querySelector('.izin pre'); return p.scrollHeight <= p.clientHeight || document.querySelector('.izin .btn.pri').disabled; })()"), "taşan komutta izin açık");
+    await js("sahte.izinIste('s1', {tur:'klasor-disi', komut:'', yol:'/tmp/a\\u2066b'})");
+    bekle(await calistir("[...document.querySelectorAll('.izin pre')].at(-1).textContent === '/tmp/a\\\\u2066b'"), "yol kaçışlanmadı");
+  },
+  async "gönderim hatasında Yeniden dene kutudaki mesajı gönderir"() {
+    await yukle();
+    await ac("s1");
+    await js("sahte.hatalar['sohbet.gonder'] = {tur:'sunucu', mesaj:'', yenidenDenenir:true}; document.getElementById('mesaj').focus()");
+    await yaz("yeni mesaj");
+    await tus("Enter");
+    bekle((await metin(".uyari p")) === "Sunucu açılınca Yeniden dene düğmesine bas.", "sunucu metni yanlış");
+    await js("delete sahte.hatalar['sohbet.gonder']");
+    await tikYazi("Yeniden dene");
+    const c = await cagrildi("sohbet.gonder");
+    bekle(c.length === 2 && c[1][0].metin === "yeni mesaj" && (await cagrildi("sohbet.yenidenDene")).length === 0, "eski mesaj yeniden gönderildi");
+    // Süren turdan gelen hatada son mesaj yeniden denenir.
+    await js("sahte.hataVer('s1','sunucu')");
+    await tikYazi("Yeniden dene");
+    bekle((await cagrildi("sohbet.yenidenDene")).length === 1, "tur hatasında yeniden denenmedi");
+  },
+  async "24000 karakter sınırı ve ad sınırı"() {
+    await yukle();
+    await yaz("a".repeat(24001));
+    bekle(await calistir("document.querySelector('.gonder').disabled"), "sınır aşılınca Gönder açık");
+    bekle((await metin(".yazma .model")).startsWith("Metin çok uzun: 24.001 / 24.000"), "neden yazmıyor: " + (await metin(".yazma .model")));
+    await tus("Enter");
+    bekle((await cagrildi("sohbet.gonder")).length === 0 && (await calistir("document.getElementById('mesaj').value.length")) === 24001, "gönderildi ya da metin kayboldu");
+    await tus("Backspace");
+    bekle(!(await calistir("document.querySelector('.gonder').disabled")) && (await metin(".yazma .model")) === "Bilge-9B tabanlı", "24000 karakter gönderilemiyor");
+    await calistir("document.querySelector('.ad[data-id=s2]').focus()");
+    await tus("F2");
+    bekle(await calistir("document.querySelector('.sohbet-satiri input').maxLength === 100"), "ad sınırı 100 değil");
+  },
+  async "internet geri gelince kutu açılır"() {
+    await yukle();
+    await ac("s1");
+    await js("sahte.durum({cevrimici:false}); sahte.hataVer('s1','internet')");
+    bekle(await calistir("document.getElementById('mesaj').disabled"), "internet yokken kutu açık");
+    await js("sahte.durum({cevrimici:true})");
+    bekle(!(await calistir("document.getElementById('mesaj').disabled")), "kutu kilitli kaldı");
+    bekle((await metin(".uyari p")) === "Bağlantı geldi, yeniden deneyebilirsin.", "eski uyarı metni duruyor");
+  },
+  async "çeviri yarımken yön değişince yazılan metin durur"() {
+    await yukle();
+    await tus("2", MOD);
+    await yaz("Birinci cümle. İkinci cümle.");
+    for (const durdur of [false, true]) {
+      await tikYazi("Çevir");
+      await ceviriCevapla("First sent", false);
+      if (durdur) await tikYazi("Durdur");
+      await tik(".yon");
+      bekle((await calistir("document.getElementById('kaynak').value")) === "Birinci cümle. İkinci cümle.", "kaynak ezildi");
+      bekle((await metin("output")) === "Çeviri burada görünür", "yarım çeviri kaldı");
+      await tik(".yon");
+    }
+  },
+  async "çok derin alıntı sohbeti boşaltmaz"() {
+    await yukle();
+    await js(`sahte.gecmisler.s5 = []; sahte.akit('s5', ['${">".repeat(20000)} dip\\n\\nson satır'], true)`);
+    await ac("s5");
+    bekle((await metin(".cevap .md"))?.includes("son satır"), "cevap çizilmedi");
+    bekle((await calistir("document.querySelectorAll('.md blockquote').length")) === 6, "alıntı derinliği sınırsız");
+  },
+  async "silme kısayolu sisteme göre yazılır"() {
+    const beklenen = process.platform === "darwin" ? "⌘ ⌫" : "Del";
+    await yukle();
+    await tik(".sohbet-satiri .ib");
+    bekle((await calistir("document.querySelectorAll('.pop kbd')[1].textContent")) === beklenen, "menüde yanlış tuş");
+    await tus("Escape");
+    await tik('[aria-label="Ayarlar"]');
+    bekle(await calistir(`[...document.querySelectorAll('.a-satir')].some(s => s.textContent === ${JSON.stringify("Sohbeti sil" + beklenen)})`), "ayarlarda yanlış tuş");
+  },
+  async "kaydırma çubuğu varken mesaj sütunu yazma kutusuyla hizalı"() {
+    for (const [g, y] of [[1280, 800], [720, 520]]) {
+      await boyut(g, y, "acik");
+      await yukle();
+      // Sistem çubuğu üstte yüzen türdense de yer kaplayan bir çubukla ölç.
+      await js("document.styleSheets[0].insertRule('::-webkit-scrollbar{width:12px}')");
+      await js("sahte.uzunSohbet(20)");
+      await ac("s5");
+      const o = await calistir("(() => { const k = document.querySelector('.kaydir'), s = document.querySelector('.sutun').getBoundingClientRect(), y = document.querySelector('.yazma').getBoundingClientRect(), c = getComputedStyle(document.querySelector('.sutun')); return { cubuk: k.offsetWidth - k.clientWidth, sol: s.left + parseFloat(c.paddingLeft) - y.left, sag: s.right - parseFloat(c.paddingRight) - y.right }; })()");
+      bekle(o.cubuk > 0, "kaydırma çubuğu görünmedi");
+      bekle(Math.abs(o.sol) < 1 && Math.abs(o.sag) < 1, `hiza kayık (${g}): sol ${o.sol}, sağ ${o.sag}`);
+    }
+    await boyut(1280, 800, "acik");
   },
   async "sohbet menüsü, ad değiştirme, silme"() {
     await yukle();
@@ -416,7 +562,12 @@ const AKISLAR = {
     await tus("Escape");
     bekle((await cagrildi("ceviri.durdur")).length === 1 && (await metin("output")) === "Hello", "Esc durdurmadı");
     await tik(".yon");
-    bekle((await metin(".dil.d1")) === "İngilizce" && (await calistir("document.getElementById('kaynak').value")) === "Hello", "yön değişmedi");
+    bekle((await metin(".dil.d1")) === "İngilizce" && (await calistir("document.getElementById('kaynak').value")) === "Merhaba dünya", "yön değişmedi ya da yarım çeviri taşındı");
+    // Biten çeviri yön değişince kaynağa geçer.
+    await tikYazi("Çevir");
+    await ceviriCevapla("Selam", true);
+    await tik(".yon");
+    bekle((await calistir("document.getElementById('kaynak').value")) === "Selam", "biten çeviri taşınmadı");
   },
   async "köprü hataları ekranı bozmaz"() {
     await yukle();

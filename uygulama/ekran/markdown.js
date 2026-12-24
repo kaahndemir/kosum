@@ -134,12 +134,16 @@ export function kodKutusu(govde, dil) {
   return kutu;
 }
 
-function blokDugumu(b) {
+// Alıntı içinde alıntı sınırlı: binlerce ">" yığını taşırıp sohbeti boş bırakmasın.
+function blokDugumu(b, derinlik = 0) {
   const s = b.ham.split("\n");
   if (b.tur === "kod") return kodKutusu(b.govde, b.dil);
   if (b.tur === "baslik") { const m = s[0].match(BASLIK); return h("h" + Math.min(4, m[1].length + 1), null, satirIci(m[2].replace(/[ \t]+#+[ \t]*$/, ""))); }
   if (b.tur === "cizgi") return h("hr");
-  if (b.tur === "alinti") return h("blockquote", null, bloklar(s.map((x) => x.replace(ALINTI, "")).join("\n")).map(blokDugumu));
+  if (b.tur === "alinti") {
+    if (derinlik >= 6) return h("p", null, b.ham);
+    return h("blockquote", null, bloklar(s.map((x) => x.replace(ALINTI, "")).join("\n")).map((x) => blokDugumu(x, derinlik + 1)));
+  }
   if (b.tur === "liste") { const l = liste(s); return l.length === 1 ? l[0] : h("div", null, l); }
   if (b.tur === "tablo") {
     const satir = (x, e) => h("tr", null, hucreler(x).map((c) => h(e, null, satirIci(c))));

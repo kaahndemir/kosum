@@ -3,7 +3,7 @@ import { h, doldur, odakKoru } from "./dom.js";
 import { S, cagir, basarisiz, ciz, cizen } from "./durum.js";
 import { klasorSec } from "./eylem.js";
 import { atif, bagla } from "./atif.js";
-import { kisayol, HAKKINDA, EV_UYARISI } from "./metin.js";
+import { kisayol, SIL_TUSU, HAKKINDA, EV_UYARISI } from "./metin.js";
 
 let kok, ic, denetim = null;
 
@@ -51,7 +51,7 @@ function ayarCiz() {
     temaSec(v);
     requestAnimationFrame(() => requestAnimationFrame(() => ic.querySelector(`[data-odak="tema:${v}"]`)?.focus()));
   } }, temalar.map(([v, a]) => h("button", { type: "button", role: "radio", "aria-checked": String(d.ayar.tema === v), tabIndex: d.ayar.tema === v ? 0 : -1, "data-odak": "tema:" + v, onclick: () => temaSec(v) }, a)));
-  const kisayollar = [["Yeni sohbet", kisayol("N")], ["Sohbet ara", kisayol("K")], ["Kenar çubuğu", kisayol("B")], ["Sohbet", kisayol("1")], ["Çeviri", kisayol("2")], ["Ayarlar", kisayol(",")], ["Gönder", "Enter"], ["Yeni satır", "Shift Enter"], ["Çevir", kisayol("Enter")], ["Sohbeti yeniden adlandır", "F2"], ["Sohbeti sil", "Del"], ["Durdur ya da kapat", "Esc"]];
+  const kisayollar = [["Yeni sohbet", kisayol("N")], ["Sohbet ara", kisayol("K")], ["Kenar çubuğu", kisayol("B")], ["Sohbet", kisayol("1")], ["Çeviri", kisayol("2")], ["Ayarlar", kisayol(",")], ["Gönder", "Enter"], ["Yeni satır", "Shift Enter"], ["Çevir", kisayol("Enter")], ["Sohbeti yeniden adlandır", "F2"], ["Sohbeti sil", SIL_TUSU], ["Durdur ya da kapat", "Esc"]];
   odakKoru(ic, () => doldur(ic,
     h("h2", null, "Görünüm"), satir("Tema", radyo),
     h("h2", null, "Çalışma"),

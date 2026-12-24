@@ -4,7 +4,7 @@ import { ikon } from "./ikon.js";
 import { S, cagir, basarisiz, ciz, cizen } from "./durum.js";
 import { sohbetAc, yeniSohbet } from "./eylem.js";
 import { menuAc } from "./menu.js";
-import { kisayol } from "./metin.js";
+import { kisayol, SIL_TUSU } from "./metin.js";
 
 let kok, ust, liste, aramaKutusu, aramaGirdisi, aramaDugmesi;
 let arama = null;  // null = kapalı, metin = açık
@@ -108,7 +108,7 @@ function vurgula(ad, q) {
 
 function satir(s, q) {
   if (duzenlenen === s.id) {
-    return h("li", { class: "sohbet-satiri secili" }, h("input", { type: "text", "aria-label": "Sohbetin yeni adı", value: taslakAd, maxlength: 120, "data-odak": "ad:" + s.id,
+    return h("li", { class: "sohbet-satiri secili" }, h("input", { type: "text", "aria-label": "Sohbetin yeni adı", value: taslakAd, maxlength: 100, "data-odak": "ad:" + s.id,
       oninput: (e) => (taslakAd = e.target.value),
       onkeydown: (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); adKaydet(s.id, true); } },
       // Yeniden çizimde de blur olur; odak gerçekten başka yere gittiyse kaydet.
@@ -125,7 +125,7 @@ function satir(s, q) {
   const menu = h("button", { class: "ib", type: "button", "aria-label": `${s.baslik}: seçenekler`, "aria-haspopup": "menu", "aria-expanded": "false", "data-odak": "m:" + s.id,
     onclick: () => menuAc(menu, "Sohbet seçenekleri", [
       { ikon: "kalem", ad: "Yeniden adlandır", kisayol: "F2", odakTasir: true, is: () => adlandir(s.id) },
-      { ikon: "cop", ad: "Sil", kisayol: "Del", odakTasir: true, is: () => silSor(s.id) },
+      { ikon: "cop", ad: "Sil", kisayol: SIL_TUSU, odakTasir: true, is: () => silSor(s.id) },
     ]) }, ikon("nokta"));
   const isaret = s.durum === "izin"
     ? h("span", { class: "isaret", role: "img", "aria-label": "izin bekliyor", title: "İzin bekliyor" }, ikon("kalkan"))

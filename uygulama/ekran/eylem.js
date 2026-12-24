@@ -61,7 +61,8 @@ export async function gonder() {
   S.gonderiliyor = false;
   if (r.hata) {
     // Metin kutuda durur.
-    if (S.aktif === id) S.hata = r.hata;
+    // "Yeniden dene" kutudaki metni göndersin, geçmişteki son mesajı değil.
+    if (S.aktif === id) S.hata = { ...r.hata, gonderim: true };
     else basarisiz(r);
     return ciz();
   }

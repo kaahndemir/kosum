@@ -18,26 +18,23 @@ export async function vekilAc({ oturumBitti, sonuc }) {
     const kes = new AbortController();
     r.on("close", () => kes.abort());
     const oturum = String(q.headers["x-session-id"] || "");
-    let yanIs = false;
     try {
       const parcalar = [];
       let boy = 0;
       for await (const p of q) { boy += p.length; if (boy > 400e3) return yanit(r, 413, "istek çok uzun"); parcalar.push(p); }
       const govde = Buffer.concat(parcalar);
-      // Başlık isteği sohbetin kendisi değil; onun hatası sohbete yazılmaz.
-      yanIs = govde.includes("You are a title generator");
       const kim = jetonOku();
-      if (!kim) { if (!yanIs) sonuc(oturum, 401); return yanit(r, 401, "42 ile giriş gerekli"); }
+      if (!kim) { sonuc(oturum, 401); return yanit(r, 401, "42 ile giriş gerekli"); }
       const c = await fetch(SUNUCU + "/v1/chat/completions", { method: "POST", headers: { authorization: "Bearer " + kim.jeton, "content-type": "application/json" }, body: govde, signal: kes.signal });
       if (c.status === 401) oturumBitti();
-      if (!yanIs) sonuc(oturum, c.status);
+      sonuc(oturum, c.status);
       r.writeHead(c.status, { "content-type": c.headers.get("content-type") || "application/json", "cache-control": "no-store", ...(c.headers.get("retry-after") ? { "retry-after": c.headers.get("retry-after") } : {}) });
       for await (const p of c.body) if (!r.write(p)) await new Promise((t) => { r.once("drain", t); r.once("close", t); });
       r.end();
     } catch (e) {
       if (kes.signal.aborted) return;
       gunluk("vekil", "model isteği: " + (e.cause?.code || e.name));
-      if (!yanIs) sonuc(oturum, 0);
+      sonuc(oturum, 0);
       r.headersSent ? r.destroy() : yanit(r, 502, "Modele ulaşılamadı");
     }
   });

@@ -1,6 +1,7 @@
 // Yalnız deneme: sahte 42 (9042) ve sahte model (9000). Kapılar SAHTE_42 ve SAHTE_MODEL ile değişir; RESIM=yok fotoğraf vermez.
 // Modelin davranışı son kullanıcı iletisindeki etiketle seçilir; etiketsiz iletiye "Merhaba, sınır <max_tokens>" der.
 //   [yavas] [uzun] [dusun] [yaz] [bash] [bash2] [dis:/tam/yol] [dongu] [ortam] [401] [429] [500] [uzunluk] [tasma] [yon]
+//   [arac:<base64url JSON [ad, girdi]>] verilen aracı çağırır. [tasma1] ve [401bir] yalnız ilk istekte hata verir.
 import http from "node:http";
 
 http.createServer((q, r) => { const u = new URL(q.url, "http://x");
@@ -12,6 +13,7 @@ http.createServer((q, r) => { const u = new URL(q.url, "http://x");
 const metni = (m) => (typeof m?.content === "string" ? m.content : (m?.content || []).map((p) => p.text || "").join(""));
 const bekle = (ms) => new Promise((t) => setTimeout(t, ms));
 let sayac = 0;
+const birKez = new Set();
 http.createServer((q, r) => { let b = ""; q.on("data", (x) => b += x).on("end", async () => {
   if (q.headers.authorization !== "Bearer modelanahtari") { r.statusCode = 401; return r.end("{}"); }
   if (q.url.endsWith("/models")) { r.setHeader("content-type", "application/json"); return r.end('{"data":[{"id":"sahte-model"}]}'); }
@@ -24,7 +26,8 @@ http.createServer((q, r) => { let b = ""; q.on("data", (x) => b += x).on("end", 
   const bitir = (neden = "stop") => { yaz({}, neden, { usage: { prompt_tokens: 100, completion_tokens: 20, total_tokens: 120 } }); r.end("data: [DONE]\n\n"); };
   const akit = async (metin, parca = 8, ara = 15) => { for (let i = 0; i < metin.length && !kapali; i += parca) { yaz({ content: metin.slice(i, i + parca) }); await bekle(ara); } };
   if (baslikMi) { await akit("Deneme sohbeti başlığı"); return bitir(); }
-  if (son?.role === "tool" && !e("dongu")) { await akit("Araç sonucu alındı: " + metni(son).slice(0, 80)); return bitir(); }
+  // Eklentinin komuta eklediği satır modele dönen geçmişte görünmemeli.
+  if (son?.role === "tool" && !e("dongu")) { await akit((JSON.stringify(ms).includes("kosum:") ? "ONEK SIZDI " : "") + "Araç sonucu alındı: " + metni(son).slice(0, 80)); return bitir(); }
   const arac = async (ad, args) => {
     const n = id + "_" + Date.now();
     yaz({ role: "assistant", content: null, tool_calls: [{ index: 0, id: "call_" + n, type: "function", function: { name: ad, arguments: "" } }] });
@@ -33,7 +36,12 @@ http.createServer((q, r) => { let b = ""; q.on("data", (x) => b += x).on("end", 
   };
   if (e("yon")) { await akit("Yön: " + /segment into (\w+)/.exec(kul)?.[1]); return bitir(); }
   const dis = /\[dis:([^\]]+)\]/.exec(kul);
+  const istenen = /\[arac:([A-Za-z0-9_-]+)\]/.exec(kul);
+  const ilkKez = (t) => e(t) && !birKez.has(kul) && birKez.add(kul);
   if (e("tasma")) return hata(400, "This model's maximum context length is 16384 tokens. However, your messages resulted in 20000 tokens.");
+  if (ilkKez("tasma1")) return hata(400, "This model's maximum context length is 16384 tokens. However, your messages resulted in 20000 tokens.");
+  if (ilkKez("401bir")) return hata(401, "oturum bitti");
+  if (istenen) return arac(...JSON.parse(Buffer.from(istenen[1], "base64url")));
   if (e("401")) return hata(401, "oturum bitti");
   if (e("429")) return hata(429, "Çok fazla istek");
   if (e("500")) return hata(500, "model çöktü");

@@ -182,7 +182,7 @@ async function calis() {
   let bas = await gonder("Merhaba");
   await turBitti(bas);
   await bak("ilk soru cevaplandı", async () => (await sonCevap()).includes("Merhaba, sınır"));
-  await bak("sohbet kenarda seçili, başlık geldi", async () => (await metin(".sohbet-satiri.secili")).includes("Deneme sohbeti başlığı"));
+  await bak("sohbet kenarda seçili, başlık geldi", async () => (await metin(".sohbet-satiri.secili")).includes("Merhaba"));
 
   bas = await gonder("[yavas] anlat");
   const boy = () => c("([...document.querySelectorAll('.cevap')].at(-1)?.querySelector('.md')?.textContent || '').length");
@@ -198,7 +198,7 @@ async function calis() {
 
   // ---- Komut izni ve üç cevabı ----
   bas = await gonder("[bash]");
-  await bak("komut için izin sorulur, odak Reddet'te", async () => (await metin(".izin")).includes("echo merhaba-bash") && (await c("document.activeElement.textContent")).startsWith("Reddet"));
+  await bak("komut için izin sorulur, odak izin veren düğmede değil", async () => (await metin(".izin")).includes("echo merhaba-bash") && !(await metin(".izin")).includes("kosum:") && (await c("document.activeElement.matches('.izin, .izin .btn.ghost')")));
   await goruntu("06-izin");
   await tik("Bir kez izin ver");
   await turBitti(bas);

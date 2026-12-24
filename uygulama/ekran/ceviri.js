@@ -4,7 +4,7 @@ import { ikon } from "./ikon.js";
 import { S, cagir, basarisiz, cizen, ciz } from "./durum.js";
 import { hataMetni, kisayol, MAC } from "./metin.js";
 
-const C = { hedef: "en", no: null, sonuc: "", akiyor: false, hata: null };
+const C = { hedef: "en", no: null, sonuc: "", akiyor: false, tamam: false, hata: null };
 let beklenen = 0, erken = [];
 let kok, kaynak, cikti, say, cevirDugmesi, durdurDugmesi, kopyala, kopyaYazi, kaynakAd, hedefAd, hataYeri;
 
@@ -14,7 +14,7 @@ export function ceviriKur() {
   kaynakAd = h("label", { class: "dil d1", for: "kaynak" });
   hedefAd = h("span", { class: "dil d2", id: "hedef-ad" });
   kaynak = h("textarea", { id: "kaynak", maxlength: 4000, placeholder: "Metni buraya yaz ya da yapıştır", "data-odak": "kaynak",
-    oninput: () => { C.hata = null; ceviriCiz(); },
+    oninput: () => { C.hata = null; C.tamam = false; ceviriCiz(); },
     onkeydown: (e) => { if (e.key === "Enter" && (MAC ? e.metaKey : e.ctrlKey)) { e.preventDefault(); cevir(); } } });
   say = h("span", { class: "num" });
   cevirDugmesi = h("button", { class: "btn pri", type: "button", title: kisayol("Enter"), onclick: cevir }, "Çevir");
@@ -68,7 +68,7 @@ function ceviriCiz() {
 async function cevir() {
   const metin = kaynak.value;
   if (!metin.trim() || C.akiyor || !S.durum?.kisi) return kaynak.focus();
-  Object.assign(C, { no: null, sonuc: "", akiyor: true, hata: null });
+  Object.assign(C, { no: null, sonuc: "", akiyor: true, tamam: false, hata: null });
   const sira = ++beklenen;
   erken = [];
   ciz("ceviri");
@@ -87,7 +87,7 @@ export function ceviriOlayi(o) {
   if (C.no === null) { if (C.akiyor) erken.push(o); return; }
   if (o.no !== C.no || !C.akiyor) return;
   if (o.ek) C.sonuc += o.ek;
-  if (o.bitti) { C.akiyor = false; duyur("Çeviri hazır. " + C.sonuc.slice(0, 600)); }
+  if (o.bitti) { C.akiyor = false; C.tamam = true; duyur("Çeviri hazır. " + C.sonuc.slice(0, 600)); }
   if (o.hata) { C.akiyor = false; C.hata = o.hata; }
   ciz("ceviri");
 }
@@ -104,7 +104,10 @@ export function ceviriDurdur() {
 function yonDegistir() {
   ceviriDurdur();
   C.hedef = C.hedef === "en" ? "tr" : "en";
-  if (C.sonuc) { kaynak.value = C.sonuc.slice(0, 4000); C.sonuc = ""; }
+  // Yarım kalan çeviri yazılan metni ezmesin.
+  if (C.tamam && C.sonuc) kaynak.value = C.sonuc.slice(0, 4000);
+  C.tamam = false;
+  C.sonuc = "";
   C.hata = null;
   C.no = null;
   ciz("ceviri");

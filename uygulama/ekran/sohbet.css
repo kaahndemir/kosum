@@ -1,6 +1,7 @@
 /* Konuşma, cevap biçimi, araç adımları, izin ve hata, yazma kutusu. */
 .gorunum{flex:1;display:flex;flex-direction:column;min-height:0;position:relative}
-.kaydir{flex:1;overflow:auto;min-height:0;overflow-anchor:none}
+/* Kaydırma çubuğunun yeri iki yanda ayrılır; mesaj sütunu ile yazma kutusu aynı hizada kalır. */
+.kaydir{flex:1;overflow:auto;min-height:0;overflow-anchor:none;scrollbar-gutter:stable both-edges}
 .kaydir:focus-visible{outline-offset:-2px}
 .sutun{max-width:var(--col);margin:0 auto;padding:20px 20px 12px;min-width:0}
 .sen{margin:0 0 20px auto;width:fit-content;max-width:85%;padding:8px 14px;background:var(--raised);border-radius:var(--r-m);white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.55}
@@ -65,8 +66,10 @@
 
 .izin{border:1px solid var(--accent);border-radius:var(--r-m);margin:0 0 16px;padding:12px}
 .izin h2{display:flex;gap:8px;align-items:center;font-size:14px;margin:0 0 8px}
-.izin pre{margin:0 0 6px;padding:10px 12px;background:var(--surface);border-radius:var(--r-s);font:13px/1.55 var(--mono);white-space:pre-wrap;word-break:break-all;max-height:120px;overflow:auto}
+.izin pre{margin:0 0 6px;padding:10px 12px;background:var(--surface);border-radius:var(--r-s);font:13px/1.55 var(--mono);white-space:pre-wrap;word-break:break-all;max-height:min(260px,24vh);overflow:auto;direction:ltr;unicode-bidi:bidi-override}
 .izin p{margin:0 0 10px;font-size:12px;color:var(--text-3)}
+.izin p.devam{color:var(--danger)}
+.gizli-im{color:var(--danger);border:1px solid var(--danger);border-radius:4px;padding:0 3px}
 .izin .eylemler{display:flex;gap:8px;flex-wrap:wrap}
 
 .uyari{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--danger);border-radius:var(--r-m);padding:12px;margin:0 0 12px}
@@ -78,15 +81,17 @@
 
 .en-alta{position:absolute;left:50%;transform:translateX(-50%);top:-40px;background:var(--bg);border:1px solid var(--line-strong);height:30px;font-size:13px;box-shadow:var(--shadow);z-index:2}
 .en-alta:hover{background:var(--surface)}
-.alt-dok{flex:none;padding:0 20px 8px;position:relative}
-.alt-dok>.ic{max-width:calc(var(--col) - 40px);margin:0 auto}
+.alt-dok{flex:none;padding:0 0 8px;position:relative}
+.alt-ic{padding:2px 20px 0;overflow:hidden;scrollbar-gutter:stable both-edges}
+.alt-ic>.ic{max-width:calc(var(--col) - 40px);margin:0 auto}
 .yazma{border:1px solid var(--line-strong);border-radius:var(--r-m);background:var(--bg);padding:8px 8px 8px 14px;text-align:left}
 :root[data-tema="koyu"] .yazma{background:var(--surface)}
 .yazma:focus-within{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .yazma textarea{display:block;width:100%;border:0;background:transparent;resize:none;outline:0;font-size:15px;line-height:1.5;padding:4px 0;height:32px;max-height:160px}
 textarea::placeholder,input::placeholder{color:var(--text-3)}
 .yazma .araclar{display:flex;align-items:center;gap:8px;margin-top:4px}
-.yazma .model{flex:1;font-size:13px;color:var(--text-3)}
+.yazma .model{flex:1;min-width:0;font-size:13px;color:var(--text-3)}
+.yazma .model.kotu{color:var(--danger)}
 .gonder{width:32px;height:32px;padding:0;border-radius:var(--r-s);border:0;background:var(--accent);color:var(--on-accent);display:grid;place-items:center}
 .gonder:disabled{background:var(--raised);color:var(--text-3)}
 .not{margin:6px 0 0;text-align:center;font-size:12px;color:var(--text-3)}
