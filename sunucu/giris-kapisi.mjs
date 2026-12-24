@@ -23,6 +23,9 @@ const json = (r, kod, o) => yolla(r, kod, JSON.stringify(o), { "content-type": "
 async function govde(q, sinir) { const p = []; let n = 0; for await (const x of q) { n += x.length; if (n > sinir) throw Object.assign(new Error("uzun"), { kod: 413 }); p.push(x); } return Buffer.concat(p).toString("utf8"); }
 const yerel = (kapi, o) => `http://127.0.0.1:${kapi}/giris/donus?` + new URLSearchParams(o);
 
+// Profil fotoğrafının yalnız adresi geçer, burada saklanmaz. 42'nin kendi görsel sunucusu dışındaki adres atılır.
+const resim = (i) => { try { const u = new URL(i?.versions?.small || i?.link); return u.protocol === "https:" && u.hostname === "cdn.intra.42.fr" ? u.href : null; } catch { return null; } };
+
 async function donus(q, r, u) {
   const d = ac("durum", u.searchParams.get("state")), c = (q.headers.cookie || "").split(/;\s*/).find((x) => x.startsWith(CEREZ + "="))?.slice(CEREZ.length + 1);
   if (!d || !c || !esit(c, d.n)) return yolla(r, 400, "Giriş süresi doldu. Kulüp ekranından yeniden giriş yap.");
@@ -32,9 +35,9 @@ async function donus(q, r, u) {
   if (!t.ok) { console.error("42 jeton", t.status); return git({ hata: "42" }); }
   const m = await fetch(FT + "/v2/me", { headers: { authorization: "Bearer " + (await t.json()).access_token, "user-agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(15e3) });
   if (!m.ok) { console.error("42 kisi", m.status); return git({ hata: "42" }); }
-  const { login, campus_users } = await m.json(); if (!/^[a-z0-9_-]{1,40}$/i.test(login || "")) return git({ hata: "42" });
+  const { login, campus_users, image } = await m.json(); if (!/^[a-z0-9_-]{1,40}$/i.test(login || "")) return git({ hata: "42" });
   if (KAMPUS && !(Array.isArray(campus_users) && campus_users.some((k) => k.campus_id === KAMPUS && k.is_primary))) return git({ hata: "kampus" });
-  const tek = crypto.randomBytes(24).toString("base64url"); kodlar.set(tek, { o: d.o, login, b: Date.now() + 60e3 }); git({ kod: tek });
+  const tek = crypto.randomBytes(24).toString("base64url"); kodlar.set(tek, { o: d.o, login, resim: resim(image), b: Date.now() + 60e3 }); git({ kod: tek });
 }
 async function model(q, r, hedef, yol) {
   const k = ac("jeton", (q.headers.authorization || "").replace(/^Bearer /, "")); if (!k) return json(r, 401, { error: { message: "42 ile giriş gerekli" } });
@@ -70,7 +73,7 @@ http.createServer(async (q, r) => {
       let j; try { j = JSON.parse(await govde(q, 2000)); } catch { return json(r, 400, { hata: "istek" }); }
       const k = kodlar.get(j?.kod); kodlar.delete(j?.kod);
       if (!k || k.b < Date.now() || typeof j.dogrula !== "string" || !esit(crypto.createHash("sha256").update(j.dogrula).digest("base64url"), k.o)) return json(r, 400, { hata: "kod" });
-      const b = Date.now() + OMUR; return json(r, 200, { jeton: paketle("jeton", { l: k.login, b }), login: k.login, bitis: b });
+      const b = Date.now() + OMUR; return json(r, 200, { jeton: paketle("jeton", { l: k.login, b }), login: k.login, resim: k.resim, bitis: b });
     }
     if (y.startsWith("/v1/")) return await model(q, r, SOHBET, y.slice(3));
     if (y.startsWith("/ceviri/v1/")) return await model(q, r, CEVIRI, y.slice(10));
