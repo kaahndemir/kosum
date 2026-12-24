@@ -164,7 +164,7 @@
     if ($Y.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $Kisayol)) { throw (Yazi 'Ba\u015flat men\u00fcs\u00fc k\u0131sayolu yaz\u0131lamad\u0131.') }
 
     # Eski Electron klasorleri. Icinden uygulama calisiyorsa adi degistirilemez, bir sonraki kurulumda silinir.
-    Get-ChildItem $K -Directory -Force -Filter 'electron*' | Where-Object { $_.Name -ne $ElAd } | ForEach-Object { try { [IO.Directory]::Move($_.FullName, (Join-Path $S $_.Name)) } catch {} }
+    Get-ChildItem $K -Directory -Force -Filter 'electron*' | Where-Object { $_.Name -ne $ElAd } | ForEach-Object { try { [IO.Directory]::Move($_.FullName, (Join-Path $S $_.Name)) } catch { Write-Host "Eski klasor kullanimda, sonraki kurulumda silinecek: $($_.Exception.Message)" } }
 
     Write-Host (Yazi "Kuruldu. Ba\u015flat men\u00fcs\u00fcnden `"$Ad`" ile a\u00e7.")
     if ($env:KOSUM_ACMA -ne 'yok') { Start-Process -FilePath $Kisayol }

@@ -87,8 +87,13 @@ async function kurulumDenemesi(p, dosya) {
     const cizildi = await p.webContents.executeJavaScript("new Promise((t) => { let n = 0; const b = () => window.kosum && document.querySelector('#kok')?.childElementCount ? t(true) : ++n > 100 ? t(false) : setTimeout(b, 100); b(); })");
     const d = await cekirdek.cagir("durum");
     yaz(dosya, JSON.stringify({ hazir: cizildi, surum: d.surum, korumasiz: d.korumasiz }));
-    await new Promise((t) => setTimeout(t, 500));
-    yaz(path.join(path.dirname(dosya), "ekran.png"), (await p.webContents.capturePage()).toPNG());
+    // İlk kare henüz çizilmemişse Chromium görüntü veremiyor (UnknownVizError ya da boş resim); birkaç kez denenir.
+    for (let n = 1; ; n++) {
+      await new Promise((t) => setTimeout(t, 500));
+      const resim = await p.webContents.capturePage().catch((e) => { if (n >= 12) throw e; return null; });
+      if (resim && !resim.isEmpty()) return yaz(path.join(path.dirname(dosya), "ekran.png"), resim.toPNG());
+      if (n >= 12) throw new Error("ekran görüntüsü boş");
+    }
   } catch (e) { gunluk("ana", "kurulum denemesi: " + e.message); }
 }
 

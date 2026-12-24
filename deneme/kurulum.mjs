@@ -204,7 +204,9 @@ async function acikkenGuncelle() {
   bak("açık pencere kapanmadı, dosyaları yerinde", p.exitCode === null && var_(path.join(ESKI, "electron.exe")) && var_(path.join(ESKI, "resources")));
   pencereler().forEach((x) => kapat(x.pid));
   bak("pencere kapandı", await olana(() => !surecler().length, 15), surecler().map((x) => x.satir).join("\n"));
-  const c = kur(); bak("sonraki kurulum eski Electron klasörünü siliyor", c.status === 0 && !var_(ESKI), c.stdout + c.stderr);
+  // Süreç bittikten sonra Windows (ya da virüs tarayıcı) dosyaları kısa süre tutabiliyor; klasör o zaman bir sonraki kurulumda gider.
+  let c; const silindi = await olana(() => (c = kur()).status === 0 && !var_(ESKI), 20);
+  bak("sonraki kurulum eski Electron klasörünü siliyor", silindi, c.stdout + c.stderr);
 }
 
 // Kurulum istemeyen denetimler; her platformda çalışır.
