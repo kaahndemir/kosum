@@ -24,21 +24,21 @@
   $T = Join-Path ([IO.Path]::GetTempPath()) ('kulup-' + [guid]::NewGuid().ToString('N')); New-Item -ItemType Directory $T | Out-Null
   $Tar = Join-Path $env:SystemRoot 'System32\tar.exe'
   if (-not (Test-Path $Tar)) { throw (Yazi 'Windows 10 (1803) ya da daha yeni bir s\u00fcr\u00fcm gerekir.') }
-  function Ac($dosya) { & $Tar -xzf $dosya -C $T; if ($LASTEXITCODE) { throw (Yazi 'Paket a\u00e7\u0131lamad\u0131.') } }
+  function PaketAc($dosya) { & $Tar -xzf $dosya -C $T; if ($LASTEXITCODE) { throw (Yazi 'Paket a\u00e7\u0131lamad\u0131.') } }
   try {
     $Paket = Join-Path $T 'p.tgz'
     if ($env:KAMPUS_PAKET) { Copy-Item $env:KAMPUS_PAKET $Paket } else { Invoke-WebRequest -UseBasicParsing "https://github.com/kaahndemir/kampus-yz/releases/download/$Surum/yapay-zeka-kulubu.tar.gz" -OutFile $Paket }
     if ((Get-FileHash $Paket -Algorithm SHA256).Hash -ne $Ozet) { throw (Yazi '\u0130ndirilen paket beklenenle ayn\u0131 de\u011fil, durduruldu.') }
-    Ac $Paket
+    PaketAc $Paket
     Write-Host (Yazi "OpenCode $Arac indiriliyor (yakla\u015f\u0131k 60 MB)")
     $A = Join-Path $T 'a.tgz'; Invoke-WebRequest -UseBasicParsing "https://registry.npmjs.org/opencode-$P/-/opencode-$P-$Arac.tgz" -OutFile $A
     if ((Get-FileHash $A -Algorithm SHA512).Hash -ne $Ozetler[$P]) { throw (Yazi '\u0130ndirilen dosya beklenenle ayn\u0131 de\u011fil, durduruldu.') }
-    Ac $A
+    PaketAc $A
     New-Item -ItemType Directory -Force $K | Out-Null
     # Once yanina yazilir, sonra yerine gecer: disk dolarsa calisan kurulum bozulmaz.
-    function Koy($kaynak, $ad) { $y = Join-Path $K "$ad.yeni"; Copy-Item $kaynak $y -Force; Move-Item $y (Join-Path $K $ad) -Force }
-    Koy (Join-Path $T 'package\bin\opencode.exe') 'opencode.exe'
-    foreach ($f in 'baslat.mjs', 'kapi.mjs', 'logo-beyaz.svg', 'simge.svg', 'simge.ico', 'bilgi.md', 'opencode.json') { Koy (Join-Path $T "yapay-zeka-kulubu\$f") $f }
+    function DosyaKoy($kaynak, $ad) { $y = Join-Path $K "$ad.yeni"; Copy-Item $kaynak $y -Force; Move-Item $y (Join-Path $K $ad) -Force }
+    DosyaKoy (Join-Path $T 'package\bin\opencode.exe') 'opencode.exe'
+    foreach ($f in 'baslat.mjs', 'kapi.mjs', 'logo-beyaz.svg', 'simge.svg', 'simge.ico', 'bilgi.md', 'opencode.json') { DosyaKoy (Join-Path $T "yapay-zeka-kulubu\$f") $f }
     $Ac = Join-Path $K 'ac.ps1'
     Set-Content -Path $Ac -Encoding Ascii -Value '$env:BUN_BE_BUN = ''1''; Start-Process -WindowStyle Hidden -FilePath (Join-Path $PSScriptRoot ''opencode.exe'') -ArgumentList (''"'' + (Join-Path $PSScriptRoot ''baslat.mjs'') + ''"'')'
     $L = (New-Object -ComObject WScript.Shell).CreateShortcut($Kisayol)

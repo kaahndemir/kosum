@@ -15,7 +15,7 @@ await olana(async () => (await fetch("http://127.0.0.1:9080/saglik")).ok, 10);
 const ORT = { SUNUCU: "http://127.0.0.1:9080", TARAYICI: "yok" }, KOMUT = WIN ? null : path.join(EV, ".local/bin/bilge");
 const KISAYOL = WIN ? path.join(process.env.APPDATA, "Microsoft/Windows/Start Menu/Programs", AD + ".lnk") : MAC ? path.join(EV, "Applications", AD + ".app") : path.join(EV, ".local/share/applications/bilge-kulup.desktop");
 // Kullanıcının tıkladığı kısayolun kendisi açılır.
-const menudenAc = () => WIN ? spawnSync("powershell", ["-NoProfile", "-Command", "Start-Process -FilePath $env:KISAYOL"], { env: { ...process.env, ...ORT, KISAYOL }, stdio: "inherit" }) : MAC ? spawnSync("open", [...Object.entries(ORT).flatMap(([a, b]) => ["--env", a + "=" + b]), KISAYOL], { stdio: "inherit" }) : spawn(/^Exec="(.+)"$/m.exec(oku(KISAYOL))[1], [], { env: { ...process.env, ...ORT }, detached: true, stdio: "ignore" }).unref();
+const menudenAc = () => WIN ? spawnSync("powershell", ["-NoProfile", "-Command", "Start-Process -FilePath $env:KISAYOL"], { env: { ...process.env, ...ORT, KISAYOL }, stdio: "inherit" }) : MAC ? spawnSync("open", [...Object.entries(ORT).flatMap(([a, b]) => ["--env", a + "=" + b]), KISAYOL], { stdio: "inherit" }) : spawnSync("sh", ["-c", 'setsid "$0" > ~/.bilge/ekran.log 2>&1 < /dev/null &', /^Exec="(.+)"$/m.exec(oku(KISAYOL))[1]], { env: { ...process.env, ...ORT } });
 const komut = (...a) => WIN ? spawnSync(path.join(K, "opencode.exe"), [path.join(K, "baslat.mjs"), ...a], { env: { ...process.env, ...ORT, BUN_BE_BUN: "1" }, encoding: "utf8" }) : spawnSync(KOMUT, a, { env: { ...process.env, ...ORT }, encoding: "utf8" });
 const SAYFA = path.join(EV, "kulup-ekrani.html"), acil = async () => { menudenAc(); const x = await olana(() => fs.existsSync(SAYFA) && /k=[0-9a-f]{64}/.test(oku(SAYFA)), 60); return x ? oku(path.join(V, "acik")).trim().split(" ").map(Number) : null; };
 const islemci = (p) => { if (WIN) return +execFileSync("powershell", ["-NoProfile", "-Command", `[int]((Get-Process -Id ${p}).CPU*1000)`], { encoding: "utf8" }); const s = execFileSync("ps", ["-o", "time=", "-p", String(p)], { encoding: "utf8" }).trim().replace("-", ":").split(":").map(Number); return s.reduce((a, b) => a * 60 + b, 0) * 1000; };
@@ -40,10 +40,12 @@ try {
   bak(`boşta donmuyor (${Date.now() - t2} ms, işlemci %${yuk})`, r.status === 200 && Date.now() - t2 < 3000 && yuk < 25);
 
   if (process.env.GORUNTU) {
-    const { chromium } = createRequire(import.meta.url)("playwright-core"), b = await chromium.launch({ channel: "chrome" }), p = await b.newPage({ viewport: { width: 1280, height: 800 } }), cek = (ad) => p.screenshot({ path: path.join(process.env.GORUNTU, `${process.platform}-${ad}.png`) });
-    fs.mkdirSync(process.env.GORUNTU, { recursive: true });
+    const { chromium } = createRequire(import.meta.url)("playwright-core"), b = await chromium.launch({ channel: "chrome" }), p = await b.newPage({ viewport: { width: 1280, height: 800 } }), hatalar = [], cek = (ad) => p.screenshot({ path: path.join(process.env.GORUNTU, `${process.platform}-${ad}.png`) });
+    fs.mkdirSync(process.env.GORUNTU, { recursive: true }); p.on("pageerror", (e) => hatalar.push(String(e)));
     await p.goto(/href="([^"]+)"/.exec(oku(SAYFA))[1]); const kutu = p.locator('[contenteditable="true"], textarea').first(); await kutu.waitFor({ timeout: 30e3 }); await bekle(1500); await cek("bos");
-    await kutu.click(); await p.keyboard.type("Merhaba"); await p.keyboard.press("Enter"); const cv = await p.getByText("Merhaba, sınır").first().waitFor({ timeout: 30e3 }).then(() => true, () => false); await cek("sohbet"); bak("tarayıcıda yazılan soru cevaplanıyor", cv); await b.close();
+    await kutu.click(); await p.keyboard.type("Merhaba"); await p.keyboard.press("Enter"); const cv = await p.getByText("Merhaba, sınır").first().waitFor({ timeout: 30e3 }).then(() => true, () => false); await cek("sohbet"); bak("tarayıcıda yazılan soru cevaplanıyor", cv);
+    await p.getByRole("link", { name: "Çeviri" }).click(); await p.getByLabel("Çevrilecek metin").fill("selam"); await p.getByRole("button", { name: "Çevir", exact: true }).click();
+    bak("tarayıcıda çeviri çalışıyor", await p.locator("#s", { hasText: "Merhaba" }).waitFor({ timeout: 15e3 }).then(() => true, () => false)); await cek("ceviri"); bak("sayfalarda betik hatası yok " + hatalar.join(" | "), !hatalar.length); await b.close();
   }
   const iki = komut(); bak("ikinci açılış aynı ekranı gösteriyor", iki.status === 0 && /Hazır/.test(iki.stdout) && oku(path.join(V, "acik")).startsWith(pid + " "));
   process.kill(arac, "SIGKILL"); bak("araç ölünce ekran takılı kalmıyor", await olana(() => !yasiyor(pid) && !fs.existsSync(SAYFA) && !fs.existsSync(path.join(V, "acik")), 10));
