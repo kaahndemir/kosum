@@ -9,13 +9,19 @@ Kendi bilgisayarına kurmak için (Linux ve Mac):
 Bilgisayarın bütün kullanıcıları için (Linux):
   sudo bash kur.sh
 
-Menüden "Koşum"u aç. Tarayıcıda açılır, 42 İstanbul hesabınla girersin.
+Menüden "Koşum"u aç, "42 ile giriş yap" düğmesine bas.
+
+Terminalden de kullanabilirsin:
+  kosum sor "soru"
+  kosum cevir "metin"
+  kosum yardim
 
 Bilmen gerekenler
-- Yaklaşık 200 MB yer kaplar, kurarken 60 MB indirir.
-- Kurarken registry.npmjs.org, kullanırken yz.derlem.org ve intra.42.fr adreslerine erişmesi gerekir.
+- Yaklaşık 550 MB yer kaplar, kurarken yaklaşık 180 MB indirir.
+- Ev klasöründe yer yetmezse programı başka diske kur:
+    KOSUM_KLASOR=/goinfre/$USER bash kur.sh
+- Kurarken github.com ve registry.npmjs.org, kullanırken yz.derlem.org ve intra.42.fr adreslerine erişmesi gerekir.
 - Sohbetlerin kendi ~/.kosum klasöründe durur. Sunucuda saklanmaz.
-- Yalnız sen açınca çalışır. Bir komut çalıştırmadan önce sana sorar, dosya yazarken sormaz.
 
-Kaldırmak için kurduğun komutun sonuna "kaldir" ekle:
-  bash kur.sh kaldir
+Kaldırmak için:
+  kosum kaldir    ya da    bash kur.sh kaldir

@@ -1,0 +1,49 @@
+// Yeni sürüm denetimi, kurulum betiğini indirip çalıştırma, yeniden açma komutu.
+import { spawn } from "node:child_process"; import fs from "node:fs"; import os from "node:os"; import path from "node:path";
+import { WIN, MAC, EV, AD, YAYIN, PROGRAM, UYGULAMA, KosumHata, gunluk } from "./ortak.mjs";
+
+// GitHub API yerine /latest yönlendirmesi okunur: kampüs tek IP'den çıkıyor, API sınırı dolar.
+export async function sonSurum() {
+  const c = await fetch(YAYIN + "/latest", { redirect: "manual", signal: AbortSignal.timeout(10e3) });
+  return /\/v(\d+\.\d+\.\d+)\/?$/.exec(c.headers.get("location") || "")?.[1] || null;
+}
+export function yeniMi(yeni, eski) {
+  const a = yeni.split(".").map(Number), b = eski.split("-")[0].split(".").map(Number);
+  for (let i = 0; i < 3; i++) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0);
+  return false;
+}
+
+export async function betikCalistir(surum, { arg = [], cikti = "ignore" } = {}) {
+  // Ön sürüm (0.3.0-rc1) de kaldırılabilmeli.
+  if (!/^\d+\.\d+\.\d+(-[a-z0-9.]+)?$/.test(surum)) throw new KosumHata("diger", "Sürüm numarası anlaşılamadı.");
+  const ad = WIN ? "kur.ps1" : "kur.sh", gecici = fs.mkdtempSync(path.join(os.tmpdir(), "kosum-guncelle-"));
+  try {
+    const dosya = path.join(gecici, ad);
+    // Kaldırırken kurulu betik yeter (internet gerekmez); güncellemede yeni sürümünki indirilir.
+    const yerel = arg.includes("kaldir") && [PROGRAM, path.join(UYGULAMA, "..")].map((k) => path.join(k, ad)).find((y) => fs.existsSync(y));
+    if (yerel) fs.copyFileSync(yerel, dosya);
+    else {
+      let c;
+      try { c = await fetch(`${YAYIN}/download/v${surum}/${ad}`, { signal: AbortSignal.timeout(60e3) }); } catch { throw new KosumHata("internet", "Kurulum betiği indirilemedi. İnternet bağlantını kontrol et."); }
+      if (!c.ok) throw new KosumHata("diger", "Kurulum betiği indirilemedi.");
+      fs.writeFileSync(dosya, Buffer.from(await c.arrayBuffer()), { mode: 0o700 });
+    }
+    // kur.ps1 kaldırma isteğini KOSUM değişkeninden okur.
+    const ortam = { ...process.env, KOSUM_ACMA: "yok", ...(arg.includes("kaldir") ? { KOSUM: "kaldir" } : {}) };
+    delete ortam.ELECTRON_RUN_AS_NODE; delete ortam.NODE_OPTIONS;
+    const kod = await new Promise((t) => {
+      const p = WIN ? spawn("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", dosya, ...arg], { env: ortam, stdio: cikti, windowsHide: true }) : spawn("bash", [dosya, ...arg], { env: ortam, stdio: cikti });
+      if (cikti === "pipe") for (const s of [p.stdout, p.stderr]) s.on("data", (x) => gunluk("guncelle", x.toString()));
+      p.on("error", () => t(-1));
+      p.on("close", t);
+    });
+    if (kod !== 0) throw new KosumHata("diger", "Kurulum tamamlanamadı.");
+  } finally { fs.rmSync(gecici, { recursive: true, force: true }); }
+}
+
+// Güncellemeden sonra yeni başlatıcıyla açılır; Electron yolu değişmiş olabilir.
+export function acmaKomutu() {
+  if (MAC) return ["open", ["-n", path.join(EV, "Applications", AD + ".app")]];
+  if (WIN) return [path.join(PROGRAM, "electron", "electron.exe"), [path.join(PROGRAM, "uygulama")]];
+  return [path.join(PROGRAM, "kosum"), []];
+}

@@ -18,15 +18,16 @@ jobs:
   paketle:
     name: Paketi üret
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v7
-      - name: Giriş ve parola sınavı
-        run: node deneme/sinav.mjs
+      - name: Giriş kapısı sınavı
+        run: node deneme/sunucu.mjs
       - name: Betikleri denetle
-        run: shellcheck -S warning paketle.sh paket/kur.sh deneme/ortak-bilgisayar.sh
+        run: shellcheck -S warning paketle.sh paket/kur.sh paket/kosum deneme/ortak-bilgisayar.sh
       - name: Paketle
-        run: bash paketle.sh ${SURUM:+"$SURUM"}
+        # Etiket yoksa da düz bir sürüm numarası verilir, güncelleme ve kaldırma komutları denenebilsin.
+        run: bash paketle.sh "${SURUM:-v0.0.1}"
         env:
           SURUM: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
       - name: Özetleri denetle
@@ -41,21 +42,31 @@ jobs:
     name: ${{ matrix.ad }}
     needs: paketle
     runs-on: ${{ matrix.makine }}
-    timeout-minutes: 12
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { ad: Windows, makine: windows-2025 }
-          - { ad: Mac, makine: macos-15 }
-          - { ad: Linux, makine: ubuntu-24.04 }
-          - { ad: Linux (Ubuntu 22.04), makine: ubuntu-22.04 }
+          - { ad: Windows, kisa: windows, makine: windows-2025, korumasiz: '0' }
+          - { ad: Mac, kisa: mac, makine: macos-15, korumasiz: '0' }
+          - { ad: Linux (Ubuntu 22.04), kisa: ubuntu-22, makine: ubuntu-22.04, korumasiz: '0' }
+          - { ad: 'Linux 24.04, koruma kısıtlı', kisa: ubuntu-24-kisitli, makine: ubuntu-24.04, userns: '1', korumasiz: '1' }
+          - { ad: 'Linux 24.04, koruma serbest', kisa: ubuntu-24-serbest, makine: ubuntu-24.04, userns: '0', korumasiz: '0' }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           name: paket
           path: cikti
+      - name: Kullanıcı ad alanı ayarı
+        if: matrix.userns
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=${{ matrix.userns }}
+      - name: Sanal ekran ve parola kasası
+        if: runner.os == 'Linux'
+        run: |
+          if ! command -v xvfb-run || ! command -v gnome-keyring-daemon || ! command -v dbus-run-session; then
+            sudo apt-get update -q && sudo apt-get install -y -q xvfb gnome-keyring dbus libglib2.0-bin
+          fi
       - name: Tek satırla kur (Linux, Mac)
         if: runner.os != 'Windows'
         run: cat cikti/kur.sh | bash
@@ -67,39 +78,75 @@ jobs:
         shell: powershell
         run: Get-Content -Raw cikti/kur.ps1 | iex
         env: *kurulum
-      - name: Tarayıcı sürücüsü
-        run: npm install --no-save --no-audit --no-fund --ignore-scripts playwright-core@1
-      - name: Kurulan ekranı dene
+      - name: Kurulanı dene, pencereyi aç (Mac, Windows)
+        if: runner.os != 'Linux'
         run: node deneme/kurulum.mjs
-        env:
+        env: &dene
           GORUNTU: ${{ github.workspace }}/goruntu
+          BEKLENEN_KORUMASIZ: ${{ matrix.korumasiz }}
+      - name: Kurulanı dene, kilitli parola kasasıyla pencereyi aç (Linux)
+        if: runner.os == 'Linux'
+        # Uygulama parola kasasına tek bir istek bile göndermemeli, yoksa öğrenciye parola penceresi çıkar.
+        run: |
+          cat > "$RUNNER_TEMP/kasa.sh" <<'SON'
+          set -euo pipefail
+          printf parola | gnome-keyring-daemon --unlock --components=secrets > /dev/null
+          gdbus call --session --dest org.freedesktop.secrets --object-path /org/freedesktop/secrets --method org.freedesktop.Secret.Service.Lock "['/org/freedesktop/secrets/collection/login']"
+          dbus-monitor --session > "$RUNNER_TEMP/dbus.log" & izle=$!
+          sonuc=0; node deneme/kurulum.mjs || sonuc=$?
+          kill "$izle"
+          grep -q . "$RUNNER_TEMP/dbus.log"
+          if grep '^method call' "$RUNNER_TEMP/dbus.log" | grep -E 'destination=org\.freedesktop\.secrets |interface=org\.freedesktop\.(Secret\.|portal\.Secret)'; then
+            echo "KALDI  parola kasasına istek gitti"; exit 1
+          fi
+          echo "GEÇTİ  parola kasasına hiç istek gitmedi"
+          exit "$sonuc"
+          SON
+          xvfb-run -a dbus-run-session -- bash "$RUNNER_TEMP/kasa.sh"
+        env: *dene
+      # Kurulan uygulama düğmelerine basılarak baştan sona denenir: giriş, sohbet, izin, çeviri, ayarlar, çıkış.
+      - name: Uçtan uca dene (Mac, Windows)
+        if: runner.os != 'Linux'
+        run: node deneme/uctan-uca.mjs
+        env: &uctan
+          KURULU: '1'
+          GORUNTU: ${{ github.workspace }}/goruntu/uctan
+      - name: Uçtan uca dene (Linux)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a node deneme/uctan-uca.mjs
+        env: *uctan
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: goruntu-${{ matrix.makine }}
+          name: goruntu-${{ matrix.kisa }}
           path: goruntu/
           if-no-files-found: ignore
-      - name: Üstüne yeniden kur, sonra kaldır (Linux, Mac)
+      - name: Motoru kurulan OpenCode ile dene (Linux, Mac)
         if: runner.os != 'Windows'
-        run: |
-          bash < cikti/kur.sh
-          bash cikti/kur.sh kaldir
-          test ! -e ~/.kosum/program && test ! -e ~/.local/bin/kosum && test -d ~/.kosum/ev
-        env: *kurulum
-      - name: Üstüne yeniden kur, sonra kaldır (Windows)
+        run: KOSUM_OPENCODE="$HOME/.kosum/program/opencode" node deneme/motor.mjs
+      - name: Üstüne kur, bozuk paketi dene, kaldır
+        run: node deneme/kurulum.mjs ustune
+      - name: Yayındaki v0.2.1'i kur (Linux, Mac)
+        if: runner.os != 'Windows'
+        run: curl -fsSL https://github.com/${{ github.repository }}/releases/download/v0.2.1/kur.sh | bash
+        env:
+          KOSUM_ACMA: 'yok'
+      - name: Yayındaki v0.2.1'i kur (Windows)
         if: runner.os == 'Windows'
         shell: powershell
-        run: |
-          Get-Content -Raw cikti/kur.ps1 | iex
-          $env:KOSUM = 'kaldir'; Get-Content -Raw cikti/kur.ps1 | iex
-          if ((Test-Path ~/.kosum/program) -or -not (Test-Path ~/.kosum/ev)) { exit 1 }
-        env: *kurulum
+        run: irm https://github.com/${{ github.repository }}/releases/download/v0.2.1/kur.ps1 | iex
+        env:
+          KOSUM_ACMA: 'yok'
+      - name: Açık duran v0.2.1 üstüne kur
+        run: node deneme/kurulum.mjs yukselt
+      - name: Kaldır
+        run: node deneme/kurulum.mjs ustune
 
   turkce-ad:
     name: Windows (Türkçe harfli kullanıcı adı)
     needs: paketle
     runs-on: windows-2025
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -113,13 +160,17 @@ jobs:
     name: Ortak bilgisayar (iki öğrenci)
     needs: paketle
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           name: paket
           path: cikti
+      - name: Sanal ekran
+        run: command -v xvfb-run || { sudo apt-get update -q && sudo apt-get install -y -q xvfb; }
+      # Ubuntu 24.04'ün kısıtlı hali: yönetici kurulumu yine de korumalı açılmalı.
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=1
       - run: sudo env CI=true PATH="$PATH" bash deneme/ortak-bilgisayar.sh
 
   yayinla:
@@ -137,19 +188,21 @@ jobs:
           name: paket
           path: cikti
       - name: Yayını oluştur
+        # Adında "-" olan etiket (v0.3.0-rc1) ön sürümdür, güncelleme olarak önerilmez.
         run: |
-          [[ "$GITHUB_REF_NAME" == *-* ]] && ON=--prerelease
-          gh release create "$GITHUB_REF_NAME" cikti/* ${ON:-} --verify-tag --title "$GITHUB_REF_NAME" --notes-file .github/yayin-notu.md --generate-notes
+          on=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then on=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" cikti/* "${on[@]}" --verify-tag --title "$GITHUB_REF_NAME" --notes-file .github/yayin-notu.md --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
 
   herkes:
     name: Yayını indir (${{ matrix.makine }})
     # Yeni sürümden sonra ya da elle başlatılınca, herkesin kullandığı tek satırı dener.
-    if: ${{ !cancelled() && !github.event.repository.private && (needs.yayinla.result == 'success' || github.event_name == 'workflow_dispatch') }}
+    if: ${{ !cancelled() && !github.event.repository.private && !(startsWith(github.ref, 'refs/tags/') && contains(github.ref_name, '-')) && (needs.yayinla.result == 'success' || github.event_name == 'workflow_dispatch') }}
     needs: yayinla
     runs-on: ${{ matrix.makine }}
-    timeout-minutes: 8
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:

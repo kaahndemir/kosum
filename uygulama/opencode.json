@@ -7,7 +7,7 @@
    "npm": "@ai-sdk/openai-compatible",
    "name": "Koşum",
    "options": {
-    "baseURL": "http://127.0.0.1:{env:KOSUM_KAPI}/model/v1",
+    "baseURL": "http://127.0.0.1:{env:KOSUM_KAPI}/v1",
     "apiKey": "{env:MODEL_SIR}"
    },
    "models": {

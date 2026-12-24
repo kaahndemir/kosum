@@ -1,0 +1,76 @@
+#!/bin/sh
+# Koşum'u Linux ve Mac'te açar.   kosum [sor|cevir|guncelle|surum|kaldir|yardim]
+# Sözcük verilmezse pencere açılır.
+unset ELECTRON_RUN_AS_NODE ELECTRON_DISABLE_SANDBOX NODE_OPTIONS KOSUM_SANDBOX
+AD="Koşum"
+hata(){
+  echo "$1" >&2
+  if [ ! -t 2 ]; then notify-send "$AD" "$1" 2>/dev/null || zenity --error --text="$1" 2>/dev/null; fi
+  exit 1
+}
+[ "$(id -u)" != 0 ] || hata "Koşum'u kendi kullanıcınla aç, sudo ile değil."
+
+# Bağlar çözülür: program başka diske kurulmuş olabilir.
+B="$0"
+while [ -L "$B" ]; do H=$(readlink "$B"); case "$H" in /*) B="$H";; *) B="$(dirname "$B")/$H";; esac; done
+K=$(cd "$(dirname "$B")" && pwd -P)
+
+# Yönetici kopyasından açıldıysa ve kullanıcının kendi kopyası daha yeniyse ona geçilir (yöneticisiz güncelleme).
+# Yalnız kullanıcının kendisinin yazabildiği dosyalar çalıştırılır.
+# -O sh standardında yok ama dash ve bash tanır.
+# shellcheck disable=SC3067
+yalniz_benim(){ [ -O "$1" ] && [ -z "$(find "$1" -prune -perm -020)" ] && [ -z "$(find "$1" -prune -perm -002)" ]; }
+daha_yeni(){
+  awk -v a="$1" -v b="$2" 'BEGIN {
+    if (a !~ /^v[0-9]+\.[0-9]+\.[0-9]+(-[a-z0-9.]+)?$/) exit 1
+    split(a, A, "-"); split(b, B, "-"); sub(/^v/, "", A[1]); sub(/^v/, "", B[1]); split(A[1], x, "."); split(B[1], y, ".")
+    for (i = 1; i <= 3; i++) { if (x[i] + 0 > y[i] + 0) exit 0; if (x[i] + 0 < y[i] + 0) exit 1 }
+    pa = index(a, "-"); pb = index(b, "-")
+    if (!pa && pb) exit 0
+    if (pa && pb && substr(a, pa) > substr(b, pb)) exit 0
+    exit 1
+  }'
+}
+if [ "$K" = /opt/kosum ]; then
+  if U=$(cd "$HOME/.kosum/program" 2>/dev/null && pwd -P) && [ "$U" != "$K" ] \
+    && yalniz_benim "$U" && yalniz_benim "$U/surum" && yalniz_benim "$U/kosum" && [ -x "$U/kosum" ] \
+    && daha_yeni "$(head -n 1 "$U/surum")" "$(head -n 1 "$K/surum")"; then
+    exec "$U/kosum" "$@"
+  fi
+fi
+
+if [ "$(uname -s)" = Darwin ]; then
+  E="$HOME/Applications/$AD.app/Contents/MacOS/Kosum"
+else
+  E="$K/electron/electron"
+fi
+[ -x "$E" ] || hata "Koşum'un dosyaları eksik. Kurulum satırını yeniden çalıştır."
+
+case "${1:-}" in
+  sor|cevir|guncelle|surum|kaldir|yardim|-h|--help|--yardim|-v|--version|--surum) ELECTRON_RUN_AS_NODE=1 exec "$E" "$K/uygulama/komut/komut.mjs" "$@";;
+esac
+
+# Terminalden açılınca pencere arkada kalır, terminal boşa çıkar.
+calistir(){
+  if [ -t 1 ]; then
+    if command -v setsid >/dev/null 2>&1; then setsid "$E" "$@" >/dev/null 2>&1 < /dev/null &
+    else nohup "$E" "$@" >/dev/null 2>&1 < /dev/null & fi
+    exit 0
+  fi
+  exec "$E" "$@"
+}
+if [ "$(uname -s)" = Darwin ]; then calistir "$@"; fi
+
+EKSIK=$(ldd "$E" 2>/dev/null | awk '/not found/ {print $1}' | tr '\n' ' ')
+[ -z "$EKSIK" ] || hata "Koşum açılamadı. Eksik sistem dosyası: $EKSIK"
+# Parola kasasına hiç dokunulmasın, yoksa Ubuntu parola penceresi çıkarıyor.
+ORTAK="--password-store=basic --disable-features=DbusSecretPortal"
+# Koruma (sandbox) bu bilgisayarda çalışmıyorsa Chromium hiç açılmaz. Bir kez deneyip bakılır.
+ZAMAN=""; if command -v timeout >/dev/null 2>&1; then ZAMAN="timeout 20"; fi
+SB=""
+# shellcheck disable=SC2086
+if ! CIKTI=$($ZAMAN "$E" $ORTAK "$K/uygulama" --kosum-yokla 2>&1); then
+  case "$CIKTI" in *[Ss]andbox*|*[Zz]ygote*) SB=--no-sandbox; KOSUM_SANDBOX=yok; export KOSUM_SANDBOX;; esac
+fi
+# shellcheck disable=SC2086
+calistir $SB $ORTAK "$K/uygulama" "$@"

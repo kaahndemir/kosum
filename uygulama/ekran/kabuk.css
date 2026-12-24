@@ -1,0 +1,90 @@
+/* Üst çubuk, kenar çubuğu, ana alanın iskeleti, açılır menü. */
+.app{display:flex;flex-direction:column;height:100%}
+.ust{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;height:var(--ust-h);flex:none;padding:0 12px;background:var(--side);border-bottom:1px solid var(--line)}
+.ust-sol{display:flex;align-items:center;gap:10px;min-width:0}
+.marka{display:flex;align-items:center;gap:10px;min-width:0}
+.marka svg.merakli{width:44px;height:44px;margin:0 -2px}
+.marka b{display:block;font-size:24px;line-height:1.1;font-weight:700;letter-spacing:-.02em}
+.marka span{display:block;font-size:11px;line-height:1.3;color:var(--text-3)}
+.seg{display:flex;gap:2px;padding:3px;background:var(--raised);border-radius:9px}
+.seg button{display:flex;gap:7px;align-items:center;justify-content:center;height:32px;min-width:104px;padding:0 14px;border:0;border-radius:var(--r-s);background:transparent;color:var(--text-2);font-weight:500}
+.seg button:hover{color:var(--text)}
+.seg button[aria-selected="true"]{background:var(--bg);color:var(--text);font-weight:600;box-shadow:0 0 0 1px var(--line-strong)}
+.ust-sag{display:flex;align-items:center;justify-content:flex-end;gap:4px;min-width:0}
+.profil{display:flex;align-items:center;gap:8px;min-width:0;margin-right:4px}
+.profil .kim{min-width:0;line-height:1.25}
+.profil b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px}
+.profil .kim span{display:block;font-size:12px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--raised);border:1px solid var(--line-strong);display:grid;place-items:center;overflow:hidden;font-weight:600;font-size:12px;flex:none}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.ayrac{width:1px;height:24px;background:var(--line);margin:0 2px;flex:none}
+.ust .ib[aria-pressed="true"]{background:var(--raised);color:var(--text)}
+
+.govde{display:flex;flex:1;min-height:0}
+.kenar{width:var(--side-w);flex:none;display:flex;flex-direction:column;min-height:0;background:var(--side);border-right:1px solid var(--line);padding-top:10px}
+.kenar-kapali .kenar{display:none}
+.kenar-ust{display:flex;flex-direction:column;gap:2px;padding:0 8px 6px}
+.satir{display:flex;align-items:center;gap:10px;width:100%;height:32px;padding:0 8px;border:0;border-radius:var(--r-s);background:transparent;text-align:left}
+.satir:hover{background:var(--raised)}
+.satir kbd{margin-left:auto}
+.ara{display:flex;align-items:center;gap:8px;height:32px;padding:0 4px 0 8px;border:1px solid var(--line-strong);border-radius:var(--r-s);background:var(--bg)}
+.ara:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+.ara input{flex:1;min-width:0;border:0;background:transparent;outline:0}
+.ara .ib{width:24px;height:24px}
+.liste{flex:1;overflow:auto;min-height:0;padding:0 8px 8px}
+.liste h2{font-size:12px;font-weight:600;color:var(--text-3);margin:12px 8px 4px}
+.liste ul{list-style:none;margin:0;padding:0}
+.liste .yok{margin:12px 8px;color:var(--text-3);font-size:13px}
+.sohbet-satiri{display:flex;align-items:center;border-radius:var(--r-s);position:relative}
+.sohbet-satiri:hover,.sohbet-satiri.secili{background:var(--raised)}
+.sohbet-satiri.secili::before{content:"";position:absolute;left:2px;top:9px;bottom:9px;width:2px;background:var(--accent);border-radius:2px}
+.sohbet-satiri .ad{flex:1;min-width:0;height:32px;border:0;background:transparent;text-align:left;padding:0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sohbet-satiri.secili .ad{font-weight:600}
+.sohbet-satiri .isaret{display:grid;place-items:center;width:20px;color:var(--accent)}
+.sohbet-satiri .ib{width:28px;height:28px;opacity:0}
+.sohbet-satiri:hover .ib,.sohbet-satiri:focus-within .ib{opacity:1}
+.sohbet-satiri mark{background:transparent;color:var(--accent);font-weight:700}
+.sohbet-satiri input{flex:1;min-width:0;height:32px;padding:0 9px;border:1px solid var(--accent);border-radius:var(--r-s);background:var(--bg);outline:0}
+.sohbet-satiri input:focus-visible{outline:2px solid var(--accent);outline-offset:0}
+.onay{padding:8px 10px;border:1px solid var(--line-strong);border-radius:var(--r-s);background:var(--bg);font-size:13px;overflow-wrap:anywhere}
+.onay p{margin:0 0 8px}
+.onay div{display:flex;gap:8px}
+
+main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;position:relative;container-type:inline-size}
+.alt{display:flex;align-items:center;gap:12px;height:44px;flex:none;padding:0 12px 0 20px;border-bottom:1px solid var(--line)}
+.alt h1{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.cip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--line);border-radius:var(--r-s);background:transparent;color:var(--text-2);font-size:13px;max-width:260px;flex:none}
+.cip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cip:hover{background:var(--hover);color:var(--text)}
+.cip.tehlike{border-color:var(--danger)}
+.cip.tehlike svg{color:var(--danger)}
+
+.serit{display:flex;align-items:center;gap:12px;flex:none;padding:8px 16px 8px 20px;background:var(--surface);border-bottom:1px solid var(--line);font-size:13px}
+.serit p{flex:1;min-width:0}
+.serit.kotu>svg{color:var(--danger)}
+
+.pop{position:fixed;z-index:20;background:var(--bg);border:1px solid var(--line-strong);border-radius:var(--r-m);box-shadow:var(--shadow);padding:6px;width:248px;max-height:calc(100% - 16px);overflow:auto}
+:root[data-tema="koyu"] .pop{background:var(--surface)}
+.pop .baslik{font-size:12px;color:var(--text-3);margin:4px 8px 6px;overflow-wrap:anywhere}
+.pop hr{border:0;border-top:1px solid var(--line);margin:6px 0}
+.pop .satir{height:auto;min-height:32px;padding:4px 8px}
+.pop .satir:hover,.pop .satir:focus-visible{background:var(--raised)}
+.pop .satir:focus-visible{outline-offset:-2px}
+
+@media (max-width:899px){
+  :root{--side-w:216px}
+  .marka b{font-size:22px}
+  .marka svg.merakli{width:38px;height:38px}
+  .marka span{max-width:132px;font-size:10.5px;line-height:1.25}
+  .seg button{min-width:88px;padding:0 10px}
+  .profil b{max-width:80px}
+  .profil .kim span{display:none}
+}
+@media (max-height:600px){
+  :root{--ust-h:54px}
+  .marka svg.merakli{width:38px;height:38px}
+  .kenar{padding-top:6px}
+  .kenar-ust .satir,.ara{height:28px}
+  .liste h2{margin-top:8px}
+  .alt{height:40px}
+}

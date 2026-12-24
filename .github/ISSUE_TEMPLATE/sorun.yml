@@ -12,6 +12,6 @@ body:
     id: ne
     attributes:
       label: Ne oldu?
-      description: Ne yaptın, ne bekliyordun, ne gördün? Ekran görüntüsü ekleyebilirsin. kosum.html dosyasını paylaşma.
+      description: Ne yaptın, ne bekliyordun, ne gördün? Ekran görüntüsü ekleyebilirsin. `.kosum` klasöründeki `jeton` dosyasını paylaşma.
     validations:
       required: true

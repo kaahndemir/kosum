@@ -1,0 +1,9 @@
+{
+  "name": "kosum",
+  "productName": "Koşum",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "ana/ana.mjs",
+  "desktopName": "org.derlem.kosum.desktop"
+}
