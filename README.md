@@ -56,7 +56,7 @@ Cevaplar yanlış olabilir. Bilge-9B küçük bir model, uzun kod işlerinde zor
 - Yalnız ana kampüsü 42 İstanbul olan hesaplar girebilir. 42 profilinden yalnız kullanıcı adın, kampüsün ve profil fotoğrafın kullanılır.
 - Soruların cevaplanmak için kulübün model sunucusuna gider, orada saklanmaz. Sohbet geçmişin kendi bilgisayarında, `.kosum` klasöründe kalır.
 - Koşum yalnız kendi bilgisayarından açılır. Aynı bilgisayarda başka bir hesapla oturum açan biri ona ulaşamaz.
-- Komut çalıştırmadan önce sana sorar. Dosya yazarken sormaz.
+- Komut çalıştırmadan önce sana sorar. Seçtiğin klasörün içine dosya yazarken sormaz, dışına çıkmak isterse sorar ya da durur.
 - Model sunucusu kulübün imkânlarıyla açık. Kapalı olduğu saatlerde cevap gelmez.
 
 ## Güncelleme ve kaldırma

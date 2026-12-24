@@ -50,6 +50,8 @@ export const Kosum = async ({ directory, worktree }) => {
   // Uzun komut çıktıları buraya yazılır ve modelden okuması istenir.
   const ciktilar = gercek(path.join(process.env.HOME || "", ".local", "share", "opencode", "tool-output"));
   const soruldu = new Set();
+  // Uygulama bu dosyayı görmeden modele istek göndermez.
+  if (process.env.KOSUM_ISARET) fs.writeFileSync(process.env.KOSUM_ISARET, "", { mode: 0o600 });
 
   function dosyaDenetle(arac, dosya) {
     if (typeof dosya !== "string" || !dosya) return;
@@ -99,7 +101,7 @@ export const Kosum = async ({ directory, worktree }) => {
         if (!soruldu.delete(a)) throw new Error("Komut için izin sorulamadı, çalıştırılmadı.");
       }
       const ev = process.env.KOSUM_EV;
-      Object.assign(cikti.env, { OPENCODE_SERVER_PASSWORD: "", MODEL_SIR: "", KOSUM_KAPI: "", KOSUM_EV: "", KOSUM_KORU: "", KOSUM_KABUK: "", HOME: ev }, WIN ? { USERPROFILE: ev } : {});
+      Object.assign(cikti.env, { OPENCODE_SERVER_PASSWORD: "", MODEL_SIR: "", KOSUM_KAPI: "", KOSUM_EV: "", KOSUM_KORU: "", KOSUM_KABUK: "", KOSUM_ISARET: "", HOME: ev }, WIN ? { USERPROFILE: ev } : {});
     },
     // Modelin gördüğü geçmişte eklenen satır bulunmaz, yoksa taklit etmeye başlar.
     "experimental.chat.messages.transform": async (_, { messages }) => {

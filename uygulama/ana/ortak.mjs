@@ -11,7 +11,7 @@ export const YAYIN = (process.env.KOSUM_YAYIN || "https://github.com/kaahndemir/
 export const PROGRAM = path.join(EV, ".kosum", "program");
 
 const METIN = {
-  sunucu: "Kulübün model sunucusuna ulaşılamıyor. Yazdığın duruyor, sunucu açılınca yeniden gönder.",
+  sunucu: "Kulübün model sunucusuna ulaşılamıyor. Yazdığın duruyor, sunucu açılınca yeniden dene.",
   yogun: "Aynı anda çok istek var. Biraz bekleyip yeniden dene.",
   oturum: "Oturumun süresi doldu. Devam etmek için yeniden giriş yap.",
   internet: "İnternet bağlantısı yok.",

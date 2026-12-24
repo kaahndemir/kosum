@@ -356,6 +356,7 @@ export function cekirdekKur({ kabuk, yay }) {
       if (!o.ham.size) await yukle(o);
       if (!fs.statSync(o.klasor, { throwIfNoEntry: false })?.isDirectory()) throw new KosumHata("diger", "Bu sohbetin klasörü artık yok. Yeni bir sohbet aç.");
     }
+    await motor.eklentiBekle();
     if (o.mesgul) throw new KosumHata("yogun", "Önceki cevap bitmeden yeni mesaj gönderilemez.");
     o.mesgul = true; o.tekrar = false; o.durduruldu = false; o.sonKod = null; o.tasma = false; o.araclar = new Set(); o.soru ||= metin;
     o.kuyruk = [];

@@ -46,7 +46,7 @@ const izle = (t) => { if (process.env.IZLE) console.error(t); };
 const adres = await new Promise((coz, red) => {
   let t = "";
   chrome.stderr.on("data", (d) => { t += d; const m = t.match(/DevTools listening on (ws:\/\/\S+)/); if (m) coz(m[1]); });
-  setTimeout(() => red(new Error("Chrome açılmadı")), 15000).unref();
+  setTimeout(() => red(new Error("Chrome açılmadı")), 45000).unref();
 });
 const liman = new URL(adres).port;
 const hedef = (await (await fetch(`http://127.0.0.1:${liman}/json/list`)).json()).find((h) => h.type === "page");
@@ -609,6 +609,9 @@ for (const b of bilgi) console.log("BİLGİ  " + b);
 for (const s of sonuc) console.log(`${s.gecti ? "GEÇTİ" : "KALDI"}  ${s.ad}${s.ayrinti && !s.gecti ? "\n" + s.ayrinti : ""}`);
 const kalan = sonuc.filter((s) => !s.gecti).length;
 console.log(`\n${sonuc.length - kalan}/${sonuc.length} geçti. Görüntüler: ${CIKTI}`);
+const kapandi = new Promise((t) => chrome.once("exit", t));
 bitir();
-fs.rmSync(profil, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+await kapandi;
+// Chrome'un alt süreçleri bir süre daha dosya yazabiliyor; geçici klasör silinemezse sınav kalmaz.
+try { fs.rmSync(profil, { recursive: true, force: true, maxRetries: 20, retryDelay: 200 }); } catch {}
 process.exit(kalan ? 1 : 0);

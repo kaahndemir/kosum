@@ -18,6 +18,8 @@ function ayarKlasoru() {
   const ev = path.join(VERI, "ev"), a = path.join(ev, ".config", "opencode");
   // Buralara sonradan konmuş eklenti, ayar ya da anahtar bir sonraki açılışta çalışmasın: her seferinde baştan kurulur.
   // Sohbetler ev/.local/share altında durur, onlara dokunulmaz.
+  fs.mkdirSync(ev, { recursive: true, mode: 0o700 });
+  for (const f of fs.readdirSync(ev)) if (/^eklenti-[0-9a-f]{16}$/.test(f)) fs.rmSync(path.join(ev, f), { force: true });
   for (const eski of [".config", ".opencode", ".gitconfig", ".local/share/opencode/auth.json"]) fs.rmSync(path.join(ev, eski), { recursive: true, force: true });
   fs.mkdirSync(path.join(a, "plugin"), { recursive: true, mode: 0o700 });
   // İlk açılışta OpenCode ayar klasörüne bir eklenti paketi kurmaya çalışıp donuyor. Paket kurulu görünürse denemiyor.
@@ -32,7 +34,7 @@ function ayarKlasoru() {
 }
 
 export function motorKur({ vekil, durum: bildir, olay, baglandi }) {
-  let surec = null, adres = "", yetki = "", durum = "aciliyor", kapaniyor = false, kalanDeneme = 1, akisKes = null, saglam = null;
+  let surec = null, adres = "", yetki = "", durum = "aciliyor", kapaniyor = false, kalanDeneme = 1, akisKes = null, saglam = null, isaret = "";
   const bekleyenler = [];
   const degis = (d) => {
     durum = d;
@@ -86,12 +88,13 @@ export function motorKur({ vekil, durum: bildir, olay, baglandi }) {
     degis("aciliyor");
     let cocuk;
     const parola = crypto.randomBytes(32).toString("hex");
+    isaret = path.join(VERI, "ev", "eklenti-" + crypto.randomBytes(8).toString("hex"));
     try {
       const ev = ayarKlasoru(), ortam = {};
       // Kullanıcının OPENCODE_* ayarları bizim izin kurallarımızı ezebilir; hiçbiri geçmez.
-      for (const [a, d] of Object.entries(process.env)) if (!/^(OPENCODE_|XDG_|ELECTRON_|BUN_)|^(NODE_OPTIONS|MODEL_SIR|KOSUM_KAPI|KOSUM_KORU|KOSUM_KABUK)$/i.test(a)) ortam[a] = d;
+      for (const [a, d] of Object.entries(process.env)) if (!/^(OPENCODE_|XDG_|ELECTRON_|BUN_)|^(NODE_OPTIONS|MODEL_SIR|KOSUM_KAPI|KOSUM_KORU|KOSUM_KABUK|KOSUM_ISARET)$/i.test(a)) ortam[a] = d;
       Object.assign(ortam, {
-        HOME: ev, ...(WIN ? { USERPROFILE: ev } : {}), KOSUM_EV: EV, KOSUM_KORU: KORUNAN, KOSUM_KABUK: KABUK(), BROWSER: "true", NO_PROXY: [process.env.NO_PROXY, "127.0.0.1,localhost"].filter(Boolean).join(","),
+        HOME: ev, ...(WIN ? { USERPROFILE: ev } : {}), KOSUM_EV: EV, KOSUM_KORU: KORUNAN, KOSUM_KABUK: KABUK(), KOSUM_ISARET: isaret, BROWSER: "true", NO_PROXY: [process.env.NO_PROXY, "127.0.0.1,localhost"].filter(Boolean).join(","),
         OPENCODE_SERVER_PASSWORD: parola, MODEL_SIR: vekil.sir, KOSUM_KAPI: String(vekil.kapi),
         OPENCODE_DISABLE_AUTOUPDATE: "1", OPENCODE_DISABLE_MODELS_FETCH: "1", OPENCODE_DISABLE_LSP_DOWNLOAD: "1", OPENCODE_DISABLE_CLAUDE_CODE: "1", OPENCODE_DISABLE_PROJECT_CONFIG: "1", OPENCODE_DISABLE_EXTERNAL_SKILLS: "1",
       });
@@ -142,6 +145,12 @@ export function motorKur({ vekil, durum: bildir, olay, baglandi }) {
 
   return {
     ac, kapat, istek,
+    // Komut izni ve klasör sınırı eklentide duruyor. Eklenti yüklendiğini bildirmeden modele hiçbir şey gönderilmez.
+    async eklentiBekle() {
+      for (let i = 0; i < 100; i++) { if (fs.existsSync(isaret)) return; await new Promise((t) => setTimeout(t, 50)); }
+      gunluk("motor", "güvenlik eklentisi yüklenmedi");
+      throw new KosumHata("motor", "Koşum'un güvenlik parçası açılamadı. Koşum'u kapatıp yeniden aç.");
+    },
     get durum() { return durum; },
     get pid() { return surec?.pid; },
     async hazirBekle(ms = 30e3) {
