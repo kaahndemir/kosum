@@ -7,7 +7,7 @@ const E = process.env, ADRES = E.ADRES || "https://yz.derlem.org", KAPI = +(E.KA
 const FT = E.FT_KOK || "https://api.intra.42.fr", SOHBET = E.SOHBET || "http://127.0.0.1:8000/v1", CEVIRI = E.CEVIRI || "http://127.0.0.1:8001/v1";
 const oku = (a) => fs.readFileSync(path.join(SIR, a), "utf8").trim();
 const UID = oku("ft-uid"), GIZLI = oku("ft-secret"), IMZA = oku("imza"), ANAHTAR = oku("anahtar"), DONUS = ADRES + "/donus";
-const OMUR = 72 * 3600e3, CEREZ = ADRES.startsWith("https") ? "__Host-giris" : "giris", KAMPUS = +(E.KAMPUS ?? 49);
+const OMUR = 72 * 3600e3, CEREZ = ADRES.startsWith("https") ? "__Host-giris" : "giris", KAMPUS = +(E.KAMPUS || 49);
 // Bir kişinin aynı anda açabileceği istek. Çeviri modelinin yeri daha az.
 const SINIR = { [SOHBET]: 3, [CEVIRI]: 1 };
 const ALANLAR = new Set(["model", "messages", "tools", "tool_choice", "parallel_tool_calls", "stream", "stream_options", "temperature", "top_p", "stop", "seed", "max_tokens", "presence_penalty", "frequency_penalty", "repeat_penalty", "chat_template_kwargs"]);

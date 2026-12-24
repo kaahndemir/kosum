@@ -95,6 +95,20 @@ jobs:
           if ((Test-Path ~/.bilge/program) -or -not (Test-Path ~/.bilge/ev)) { exit 1 }
         env: *kurulum
 
+  turkce-ad:
+    name: Windows (Türkçe harfli kullanıcı adı)
+    needs: paketle
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: paket
+          path: cikti
+      - shell: powershell
+        run: ./deneme/turkce-ad.ps1
+
   kampus:
     name: Ortak bilgisayar (iki öğrenci)
     needs: paketle
@@ -111,7 +125,7 @@ jobs:
   yayinla:
     name: Yayımla
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [kur, kampus]
+    needs: [kur, kampus, turkce-ad]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -124,7 +138,8 @@ jobs:
           path: cikti
       - name: Yayını oluştur
         run: |
-          gh release create "$GITHUB_REF_NAME" cikti/* --verify-tag --title "$GITHUB_REF_NAME" --notes-file .github/yayin-notu.md --generate-notes
+          [[ "$GITHUB_REF_NAME" == *-* ]] && ON=--prerelease
+          gh release create "$GITHUB_REF_NAME" cikti/* ${ON:-} --verify-tag --title "$GITHUB_REF_NAME" --notes-file .github/yayin-notu.md --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
 

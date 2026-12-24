@@ -10,7 +10,8 @@
   $V = Join-Path $env:USERPROFILE '.bilge'; $K = Join-Path $V 'program'; $Exe = Join-Path $K 'opencode.exe'; $Bas = Join-Path $K 'baslat.mjs'
   $Kisayol = Join-Path ([Environment]::GetFolderPath('Programs')) "$Ad.lnk"
   if ((Test-Path $Exe) -and (Test-Path $Bas)) { $env:BUN_BE_BUN = '1'; try { & $Exe $Bas kapat | Out-Null } catch {} finally { Remove-Item Env:BUN_BE_BUN } }
-  if ($env:KULUP -eq 'kaldir') { Remove-Item $K -Recurse -Force -ErrorAction SilentlyContinue; Remove-Item $Kisayol -Force -ErrorAction SilentlyContinue; Write-Host (Yazi 'Kald\u0131r\u0131ld\u0131.'); return }
+  $Kaldir = $env:KULUP -eq 'kaldir'; Remove-Item Env:KULUP -ErrorAction SilentlyContinue
+  if ($Kaldir) { Remove-Item $K -Recurse -Force -ErrorAction SilentlyContinue; Remove-Item $Kisayol -Force -ErrorAction SilentlyContinue; Write-Host (Yazi 'Kald\u0131r\u0131ld\u0131.'); return }
 
   $Mimari = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
   $Islemci = Add-Type -PassThru -Namespace Kulup -Name Islemci -MemberDefinition '[DllImport("kernel32.dll")] public static extern bool IsProcessorFeaturePresent(uint f);'
@@ -24,7 +25,8 @@
   $T = Join-Path ([IO.Path]::GetTempPath()) ('kulup-' + [guid]::NewGuid().ToString('N')); New-Item -ItemType Directory $T | Out-Null
   $Tar = Join-Path $env:SystemRoot 'System32\tar.exe'
   if (-not (Test-Path $Tar)) { throw (Yazi 'Windows 10 (1803) ya da daha yeni bir s\u00fcr\u00fcm gerekir.') }
-  function PaketAc($dosya) { & $Tar -xzf $dosya -C $T; if ($LASTEXITCODE) { throw (Yazi 'Paket a\u00e7\u0131lamad\u0131.') } }
+  # Yol verilmez, klasore girilir: tar.exe Turkce harfli yollari taniyamayabiliyor.
+  function PaketAc($dosya) { Push-Location $T; try { & $Tar -xzf (Split-Path $dosya -Leaf) } finally { Pop-Location }; if ($LASTEXITCODE) { throw (Yazi 'Paket a\u00e7\u0131lamad\u0131.') } }
   try {
     $Paket = Join-Path $T 'p.tgz'
     if ($env:KAMPUS_PAKET) { Copy-Item $env:KAMPUS_PAKET $Paket } else { Invoke-WebRequest -UseBasicParsing "https://github.com/kaahndemir/kampus-yz/releases/download/$Surum/yapay-zeka-kulubu.tar.gz" -OutFile $Paket }
@@ -41,9 +43,10 @@
     foreach ($f in 'baslat.mjs', 'kapi.mjs', 'logo-beyaz.svg', 'simge.svg', 'simge.ico', 'bilgi.md', 'opencode.json') { DosyaKoy (Join-Path $T "yapay-zeka-kulubu\$f") $f }
     $Ac = Join-Path $K 'ac.ps1'
     Set-Content -Path $Ac -Encoding Ascii -Value '$env:BUN_BE_BUN = ''1''; Start-Process -WindowStyle Hidden -FilePath (Join-Path $PSScriptRoot ''opencode.exe'') -ArgumentList (''"'' + (Join-Path $PSScriptRoot ''baslat.mjs'') + ''"'')'
+    # Kisayolun icinde kullanici adi gecmez: kisayol nesnesi her Turkce harfi saklayamiyor.
     $L = (New-Object -ComObject WScript.Shell).CreateShortcut($Kisayol)
-    $L.TargetPath = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'; $L.Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$Ac`""
-    $L.WorkingDirectory = $K; $L.IconLocation = (Join-Path $K 'simge.ico'); $L.WindowStyle = 7; $L.Save()
+    $L.TargetPath = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'; $L.Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command `"& (Join-Path `$env:USERPROFILE '.bilge\program\ac.ps1')`""
+    $L.WorkingDirectory = '%USERPROFILE%'; $L.IconLocation = '%USERPROFILE%\.bilge\program\simge.ico'; $L.WindowStyle = 7; $L.Save()
     Write-Host (Yazi "Kuruldu. Ba\u015flat men\u00fcs\u00fcnden `"$Ad`" ile a\u00e7.")
     if ($env:KULUP_ACMA -ne 'yok') { Start-Process $Kisayol }
   } finally { Remove-Item $T -Recurse -Force -ErrorAction SilentlyContinue }

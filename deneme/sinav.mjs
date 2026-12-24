@@ -7,7 +7,7 @@ const [ES, MS, AS] = [1, 2, 3].map(() => crypto.randomBytes(32).toString("hex"))
 ac(Y + "/paket/kapi.mjs", { EKRAN_SIR: ES, MODEL_SIR: MS, OPENCODE_SERVER_PASSWORD: AS, KAPI: 9200, ARAC: 9201, SUNUCU: "http://localhost:9080", VERI: T });
 const K = "http://127.0.0.1:9200", S = "http://localhost:9080"; let kotu = 0;
 const bak = (ad, x) => { console.log((x ? "GEÇTİ  " : "KALDI  ") + ad); if (!x) kotu++; };
-const ham = (u, o = {}) => fetch(u, { redirect: "manual", ...o }), g = (u, o = {}) => ham(u, { ...o, headers: { ...(u.startsWith(K) ? { cookie: "kulup9200=" + ES } : {}), ...o.headers } }), yer = (r) => r.headers.get("location"), H = { accept: "text/html" };
+const ham = (u, o = {}) => fetch(u, { redirect: "manual", ...o }), turet = (ad) => crypto.createHmac("sha256", ES).update(ad).digest("hex"), CK = "kulup9200=" + turet("cerez"), g = (u, o = {}) => ham(u, { ...o, headers: { ...(u.startsWith(K) ? { cookie: CK, "x-kulup": turet("sayfa") } : {}), ...o.headers } }), yer = (r) => r.headers.get("location"), H = { accept: "text/html" };
 for (let i = 0; i < 50; i++) { try { await g(K + "/giris"); await g(S + "/"); await fetch("http://127.0.0.1:9042/x"); break; } catch { await new Promise((r) => setTimeout(r, 100)); } }
 const giris = async (degis = (x) => x, ek = "") => { const a = yer(await g(K + "/giris/basla")), b = await g(a), ck = b.headers.get("set-cookie").split(";")[0], d = yer(await g(yer(b) + ek)); const e = await g(degis(d), { headers: { cookie: ck } }); return { a, ck, d, e }; };
 const chat = (j, o = {}) => g(S + "/v1/chat/completions", { method: "POST", headers: { authorization: "Bearer " + j, "content-type": "application/json" }, body: JSON.stringify({ messages: [{ role: "user", content: "a" }], max_tokens: 99999, stream: true }), ...o });
@@ -40,9 +40,11 @@ try {
   bak("çıkış jetonu siler", yer(await g(K + "/giris/cik", { method: "POST" })) === "/giris" && !fs.existsSync(T + "/jeton"));
   for (const y of ["/", "/giris", "/giris/basla", "/giris/donus", "/ceviri", "/session", "/kulup/logo.svg", "/ac", "/ac?k=" + "a".repeat(64), "//ac", "/%61c", "/model/v1/models"]) { const r = await ham(K + y); if (r.status !== 403) bak("parolasız " + y + " kapalı değil: " + r.status, false); }
   bak("parolasız 12 yol kapalı", true);
-  bak("yanlış çerez kapalı", (await ham(K + "/giris", { headers: { cookie: "kulup9200=" + ES.slice(0, -1) + "x" } })).status === 403);
-  bak("ekran parolası model yolunu açmaz", (await ham(K + "/model/v1/models", { headers: { cookie: "kulup9200=" + ES } })).status === 403);
-  const a = await ham(K + "/ac?k=" + ES); bak("doğru bağlantı çerez verir", a.status === 302 && /HttpOnly; SameSite=Lax/.test(a.headers.get("set-cookie")));
+  bak("yanlış çerez kapalı", (await ham(K + "/giris", { headers: { cookie: CK.slice(0, -1) + "x" } })).status === 403);
+  bak("ekran parolası model yolunu açmaz", (await ham(K + "/model/v1/models", { headers: { cookie: CK } })).status === 403);
+  for (const [y, o] of [["/ceviri/yap", { method: "POST", body: "{}" }], ["/ceviri/model", {}], ["/kapat", { method: "POST" }]]) bak("çalınan çerez " + y + " açmaz", (await ham(K + y, { ...o, headers: { cookie: CK } })).status === 403);
+  bak("çalınan çerez açılış parolası yerine geçmez", (await ham(K + "/ac?k=" + CK.split("=")[1])).status === 403);
+  const a = await ham(K + "/ac?k=" + ES); bak("doğru bağlantı çerez verir", a.status === 200 && !(await a.text()).includes(CK.split("=")[1]) && !a.headers.get("set-cookie").includes(turet("sayfa")) && /HttpOnly; SameSite=Lax/.test(a.headers.get("set-cookie")));
   const s = await (await g(S + "/saglik")).json(); bak("sayaç yalnız sayı", Object.keys(s).join() === "iyi,istek,kisi" && s.kisi === 1); console.log(JSON.stringify(s));
 } finally { if (!process.env.ACIK) { c.forEach((p) => p.kill()); fs.rmSync(T, { recursive: true, force: true }); } }
 console.log(kotu ? kotu + " KALDI" : "HEPSİ GEÇTİ"); if (!process.env.ACIK) process.exit(kotu ? 1 : 0);

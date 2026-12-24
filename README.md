@@ -36,7 +36,7 @@ Cevaplar yanlış olabilir. Bilge-9B küçük bir model, uzun kod işlerinde zor
 
 - Yalnız ana kampüsü 42 İstanbul olan hesaplar girebilir. 42 profilinden yalnız kullanıcı adın ve kampüsün kullanılır.
 - Soruların cevaplanmak için kulübün model sunucusuna gider, orada saklanmaz. Sohbet geçmişin kendi bilgisayarında, `.bilge` klasöründe kalır.
-- Ekran yalnız kendi bilgisayarından açılır. Aynı bilgisayarı kullanan başka biri de ulaşamaz.
+- Ekran yalnız kendi bilgisayarından açılır. Aynı bilgisayarda başka bir hesapla oturum açan biri ona ulaşamaz.
 - Komut çalıştırmadan önce sana sorar. Dosya yazarken sormaz.
 - Model sunucusu kulübün imkânlarıyla açık. Kapalı olduğu saatlerde cevap gelmez.
 
@@ -62,6 +62,8 @@ Bir kez `sudo` ile kurulur, bilgisayarı kullanan herkesin menüsüne gelir. Her
 ```bash
 curl -fsSL https://github.com/kaahndemir/kampus-yz/releases/latest/download/kur.sh | sudo bash
 ```
+
+Kaldırmak için aynı satırın sonunu `| sudo bash -s kaldir` yap.
 
 Kurarken `github.com` ve `registry.npmjs.org`, kullanırken `yz.derlem.org` ve `intra.42.fr` açık olmalı. Program `/opt/bilge` klasörüne gider. Arka planda sürekli çalışan bir hizmet kurmaz.
 

@@ -15,7 +15,6 @@ Bilmen gerekenler
 - Kurarken registry.npmjs.org, kullanırken yz.derlem.org ve intra.42.fr adreslerine erişmesi gerekir.
 - Sohbetlerin kendi ~/.bilge klasöründe durur. Sunucuda saklanmaz.
 - Yalnız sen açınca çalışır. Bir komut çalıştırmadan önce sana sorar, dosya yazarken sormaz.
-- Ekran açıkken tanımadığın 127.0.0.1 ya da localhost adreslerine girme.
 
 Kaldırmak için kurduğun komutun sonuna "kaldir" ekle:
   bash kur.sh kaldir

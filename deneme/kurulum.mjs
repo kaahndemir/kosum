@@ -26,8 +26,8 @@ try {
   for (const y of ["/", "/session", "/config", "/giris/basla", "/model/v1/models"]) { const r = await h(E + y); bak(`parolasız ${kapi}${y} kapalı`, r.status === 403); }
   for (const y of ["/", "/session", "/config"]) { const r = await h(`http://127.0.0.1:${kapi + 1}${y}`); bak(`parolasız ${kapi + 1}${y} kapalı`, r.status === 401); }
   if (!WIN) bak("dosyalar yalnız kullanıcıya açık", [SAYFA, path.join(V, "ekran-sir")].every((f) => (fs.statSync(f).mode & 0o77) === 0) && (fs.statSync(V).mode & 0o77) === 0);
-  const g = await h(/href="([^"]+)"/.exec(oku(SAYFA))[1]), ck = g.headers.get("set-cookie").split(";")[0], c = (u, o = {}) => h(E + u, { ...o, headers: { cookie: ck, ...o.headers } });
-  bak("açılış sayfası ekrana sokuyor", g.status === 302 && (await c("/", { headers: { accept: "text/html" } })).headers.get("location") === "/giris");
+  const g = await h(/href="([^"]+)"/.exec(oku(SAYFA))[1]), ck = g.headers.get("set-cookie").split(";")[0], sf = /"kulup\.s","([0-9a-f]{64})"/.exec(await g.text())[1], c = (u, o = {}) => h(E + u, { ...o, headers: { cookie: ck, "x-kulup": sf, ...o.headers } });
+  bak("açılış sayfası ekrana sokuyor", g.status === 200 && (await c("/", { headers: { accept: "text/html" } })).headers.get("location") === "/giris");
 
   // 42 girişi: tarayıcının izlediği yol
   const x1 = (await c("/giris/basla")).headers.get("location"), x2 = await h(x1), ck2 = x2.headers.get("set-cookie").split(";")[0], x3 = (await h(x2.headers.get("location"))).headers.get("location"), x4 = (await h(x3, { headers: { cookie: ck2 } })).headers.get("location");
@@ -35,6 +35,8 @@ try {
   bak("çeviri cevap veriyor", (await (await c("/ceviri/yap", { method: "POST", body: JSON.stringify({ metin: "selam", hedef: "en" }) })).text()).includes("Merhaba"));
   const J = { method: "POST", headers: { "content-type": "application/json" } }, o = await (await c("/session", { ...J, body: "{}" })).json();
   bak("sohbet OpenCode üzerinden cevap veriyor", (await (await c(`/session/${o.id}/message`, { ...J, body: JSON.stringify({ parts: [{ type: "text", text: "selam" }] }) })).text()).includes("Merhaba, "));
+  // Çerez başka bir yerel kapıya sızsa bile tek başına veri vermez, iş yaptırmaz.
+  for (const [y, k] of [["/session", {}], ["/config", {}], ["/event", {}], [`/session/${o.id}/message`, {}], ["/session", { ...J, body: "{}" }], ["/session?kulup=" + "a".repeat(64), {}]]) { const r = await h(E + y, { ...k, headers: { cookie: ck, ...k.headers } }); bak(`çalınan çerezle ${k.method || "GET"} ${y.slice(0, 20)} kapalı`, r.status === 403); await r.body?.cancel(); }
   bak("eklenti paketi kurulmadı", fs.readdirSync(path.join(V, "ev/.config/opencode/node_modules")).length === 0);
   await bekle(12e3); const c1 = islemci(arac), t1 = Date.now(); await bekle(5e3); const yuk = Math.round(((islemci(arac) - c1) / (Date.now() - t1)) * 100), t2 = Date.now(), r = await c("/session");
   bak(`boşta donmuyor (${Date.now() - t2} ms, işlemci %${yuk})`, r.status === 200 && Date.now() - t2 < 3000 && yuk < 25);

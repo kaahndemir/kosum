@@ -23,7 +23,7 @@ for p in "$P1" $((P1+1)); do
   for y in /session /kapat; do k=$(kod ogr2 "-X POST -H 'content-type: application/json' -d '{}' http://127.0.0.1:$p$y"); bak "diğer öğrenci $p$y çalıştıramaz ($k)" "$([[ $k = 40[13] ]] && echo 1)"; done
 done
 s1=$(cat /home/ogr1/.bilge/ekran-sir); bak "parola işlem listesinde yok" "$([ -n "$s1" ] && ! ps -eo args | grep -v grep | grep -qF "$s1" && echo 1)"
-c=(curl -s -m 60 -b "$T/c" -c "$T/c"); "${c[@]}" -o /dev/null "$(grep -oE 'http://[^"]+' /home/ogr1/kulup-ekrani.html | head -1)"
+c=(curl -s -m 60 -b "$T/c" -c "$T/c"); c+=(-H "x-kulup: $("${c[@]}" "$(grep -oE 'http://[^"]+' /home/ogr1/kulup-ekrani.html | head -1)" | grep -oE '[0-9a-f]{64}')")
 "${c[@]}" -L -o /dev/null "$E/giris/basla"; bak "42 girişi tamam, jeton 0600" "$([ "$(stat -c %a /home/ogr1/.bilge/jeton 2>/dev/null)" = 600 ] && echo 1)"
 bak "diğer öğrenci jetonu okuyamaz" "$(ol ogr2 'cat /home/ogr1/.bilge/jeton' >/dev/null 2>&1 || echo 1)"
 O=$("${c[@]}" -X POST -H 'content-type: application/json' -d '{}' "$E/session" | grep -oE '"id":"ses_[^"]+"' | head -1 | cut -d'"' -f4)

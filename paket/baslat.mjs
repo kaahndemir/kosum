@@ -24,17 +24,20 @@ async function acikEkran() {
   const n = crypto.randomBytes(16).toString("hex");
   try { const c = await fetch(`http://127.0.0.1:${kapi}/kim/${n}`, { signal: AbortSignal.timeout(3000) }); return (await c.text()) === crypto.createHmac("sha256", s).update(n).digest("hex") ? { pid, kapi, s } : null; } catch { return null; }
 }
+const turet = (s, ad) => crypto.createHmac("sha256", s).update(ad).digest("hex");
 const yasiyor = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 let eski = await acikEkran();
 // Üst üste iki kez açılırsa ikincisi, birincinin hazır olmasını bekler.
 if (process.argv[2] !== "kapat") for (let i = 0; i < 80 && !eski && fs.existsSync(ACIK) && Date.now() - fs.statSync(ACIK).mtimeMs < 45e3 && yasiyor(+oku(ACIK).split(" ")[0]); i++) { await bekle(500); eski = await acikEkran(); }
 if (process.argv[2] === "kapat") {
   if (!eski) { console.log("Açık ekran yok."); process.exit(0); }
-  await fetch(`http://127.0.0.1:${eski.kapi}/kapat`, { method: "POST", headers: { cookie: `kulup${eski.kapi}=${eski.s}` } }).catch(() => {});
+  await fetch(`http://127.0.0.1:${eski.kapi}/kapat`, { method: "POST", headers: { cookie: `kulup${eski.kapi}=${turet(eski.s, "cerez")}`, "x-kulup": turet(eski.s, "sayfa") } }).catch(() => {});
   for (let i = 0; i < 40 && yasiyor(eski.pid); i++) await bekle(200);
   console.log(yasiyor(eski.pid) ? "Ekran kapanmadı." : "Ekran kapandı."); process.exit(yasiyor(eski.pid) ? 1 : 0);
 }
 if (eski) { goster(eski.kapi, eski.s); process.exit(0); }
+// Aynı anda iki açılış yarışırsa kaydı ilk yazan açar, diğeri çekilir.
+fs.mkdirSync(V, { recursive: true }); sil(ACIK); try { fs.writeFileSync(ACIK, String(process.pid), { mode: 0o600, flag: "wx" }); } catch { process.exit(0); }
 
 // OpenCode ilk açılışta ayar klasörüne bir eklenti paketi kurmaya çalışıyor ve bu sırada donuyor. Paket kurulu görünürse denemiyor.
 const A = path.join(V, "ev", ".config", "opencode"); fs.mkdirSync(path.join(V, "calisma"), { recursive: true }); fs.mkdirSync(A, { recursive: true }); fs.chmodSync(V, 0o700); fs.chmodSync(A, 0o700);
@@ -44,7 +47,7 @@ fs.writeFileSync(path.join(A, "package.json"), JSON.stringify({ dependencies: EK
 
 // Aynı bilgisayarda başka birinin ekranı açık olabilir, boş kapı bulunur.
 const dolu = (p) => new Promise((t) => { const s = net.connect(p, "127.0.0.1", () => { s.destroy(); t(true); }); s.on("error", () => t(false)); });
-let KAPI = 8200; while ((await dolu(KAPI)) || (await dolu(KAPI + 1))) if ((KAPI += 10) >= 8400) { bildir("Boş kapı bulunamadı."); process.exit(1); }
+let KAPI = 8200; while ((await dolu(KAPI)) || (await dolu(KAPI + 1))) if ((KAPI += 10) >= 8400) { sil(ACIK); bildir("Boş kapı bulunamadı."); process.exit(1); }
 const ARAC = KAPI + 1, W = path.resolve(process.argv[2] || path.join(V, "calisma")); fs.mkdirSync(W, { recursive: true }); process.chdir(W);
 const EKRAN = sir(), MODEL = sir(), PAROLA = sir(); sil(SIR); fs.writeFileSync(SIR, EKRAN, { mode: 0o600, flag: "wx" }); fs.writeFileSync(ACIK, `${process.pid} ${KAPI}`, { mode: 0o600 });
 
@@ -55,7 +58,7 @@ fs.writeFileSync(ACIK, `${process.pid} ${KAPI} ${arac.pid}`);
 let kapaniyor = false, aracOldu = false;
 async function kapat(kod, mesaj) {
   if (kapaniyor) return; kapaniyor = true; if (mesaj) bildir(mesaj);
-  if (oku(ACIK).startsWith(process.pid + " ")) sil(ACIK, SIR, SAYFA);
+  if (+oku(ACIK).split(" ")[0] === process.pid) sil(ACIK, SIR, SAYFA);
   // Araç kullanıldıktan sonra kapatma isteğini dinlemeyebiliyor; 2 saniye beklenir, sonra zorla kapatılır.
   if (!aracOldu) { if (WIN) spawnSync("taskkill", ["/PID", String(arac.pid), "/T", "/F"], { stdio: "ignore", windowsHide: true }); else arac.kill("SIGTERM"); for (let i = 0; i < 10 && !aracOldu; i++) await bekle(200); if (!aracOldu) arac.kill("SIGKILL"); }
   process.exit(kod);
