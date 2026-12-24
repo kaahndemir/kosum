@@ -19,7 +19,7 @@ indir(){
 }
 # İndirme yarıda kesilirse yarım betik çalışmasın diye her şey bu işlevin içinde.
 kur(){
-  local SISTEM MIMARI KOK D HEDEF KOMUT MENU UYG B SURUMU P H E A V ERISIM=1
+  local SISTEM MIMARI KOK D HEDEF KOMUT MENU UYG B SURUMU P H E A ERISIM=1 KABUK=.bashrc
   SISTEM=$(uname -s); MIMARI=$(uname -m); KOK="$HOME/.kosum/program"; KOMUT="$HOME/.local/bin/kosum"; MENU="$HOME/.local/share/applications"; UYG="$HOME/Applications/$AD.app"
   if [ "$(id -u)" = 0 ]; then
     [ "$SISTEM" = Linux ] || dur "Mac'te sudo kullanma."
@@ -185,7 +185,7 @@ kur(){
   rm -f "$KOMUT"; ln -s "$KOK/kosum" "$KOMUT"
 
   if [ "$SISTEM" = Darwin ]; then
-    echo "Kuruldu. Uygulama: $UYG"
+    KABUK=.zshrc; echo "Kuruldu. Uygulama: $UYG"
   else
     mkdir -p "$MENU"; rm -f "$MENU/kosum.desktop"
     printf '[Desktop Entry]\nType=Application\nName=%s\nComment=Türk yapay zekâ modelleriyle sohbet ve çeviri\nExec="%s"\nIcon=%s\nStartupWMClass=org.derlem.kosum\nTerminal=false\nCategories=Development;\n' "$AD" "$KOK/kosum" "$KOK/simge.svg" > "$MENU/org.derlem.kosum.desktop"
@@ -196,7 +196,7 @@ kur(){
   if [ "$ERISIM" = 1 ]; then
     case ":$PATH:" in
       *":$HOME/.local/bin:"*) echo "Terminalde: kosum";;
-      *) echo "Terminalde \"kosum\" yazabilmek için $([ "$SISTEM" = Darwin ] && echo '~/.zshrc' || echo '~/.bashrc') dosyana şu satırı ekle:"
+      *) echo "Terminalde \"kosum\" yazabilmek için ~/$KABUK dosyana şu satırı ekle:"
          echo '  export PATH="$HOME/.local/bin:$PATH"';;
     esac
     if [ "${KOSUM_ACMA:-}" != yok ]; then
