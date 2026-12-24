@@ -43,10 +43,11 @@
     foreach ($f in 'baslat.mjs', 'kapi.mjs', 'logo-beyaz.svg', 'simge.svg', 'simge.ico', 'bilgi.md', 'opencode.json') { DosyaKoy (Join-Path $T "yapay-zeka-kulubu\$f") $f }
     $Ac = Join-Path $K 'ac.ps1'
     Set-Content -Path $Ac -Encoding Ascii -Value '$env:BUN_BE_BUN = ''1''; Start-Process -WindowStyle Hidden -FilePath (Join-Path $PSScriptRoot ''opencode.exe'') -ArgumentList (''"'' + (Join-Path $PSScriptRoot ''baslat.mjs'') + ''"'')'
-    # Kisayolun icinde kullanici adi gecmez: kisayol nesnesi her Turkce harfi saklayamiyor.
-    $L = (New-Object -ComObject WScript.Shell).CreateShortcut($Kisayol)
+    # Kisayol nesnesi her Turkce harfi saklayamiyor: icinde kullanici adi gecmez, once ortak klasorde olusur, sonra tasinir.
+    $Gecici = Join-Path $env:PUBLIC ('kulup-' + [guid]::NewGuid().ToString('N') + '.lnk')
+    $L = (New-Object -ComObject WScript.Shell).CreateShortcut($Gecici)
     $L.TargetPath = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'; $L.Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command `"& (Join-Path `$env:USERPROFILE '.bilge\program\ac.ps1')`""
-    $L.WorkingDirectory = '%USERPROFILE%'; $L.IconLocation = '%USERPROFILE%\.bilge\program\simge.ico'; $L.WindowStyle = 7; $L.Save()
+    $L.WorkingDirectory = '%USERPROFILE%'; $L.IconLocation = '%USERPROFILE%\.bilge\program\simge.ico'; $L.WindowStyle = 7; $L.Save(); Move-Item $Gecici $Kisayol -Force
     Write-Host (Yazi "Kuruldu. Ba\u015flat men\u00fcs\u00fcnden `"$Ad`" ile a\u00e7.")
     if ($env:KULUP_ACMA -ne 'yok') { Start-Process $Kisayol }
   } finally { Remove-Item $T -Recurse -Force -ErrorAction SilentlyContinue }
