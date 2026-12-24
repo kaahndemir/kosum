@@ -1,6 +1,6 @@
 // Uygulamanın ana süreci: tek pencere, kosum:// şeması, güvenlik kısıtları ve köprünün Electron tarafı.
 import { app, BrowserWindow, ipcMain, protocol, session, shell, dialog, clipboard, net, nativeTheme, screen } from "electron";
-import { spawn } from "node:child_process"; import fs from "node:fs"; import path from "node:path";
+import { spawn } from "node:child_process"; import fs from "node:fs"; import os from "node:os"; import path from "node:path";
 import { WIN, MAC, AD, VERI, UYGULAMA, SUNUCU, veriHazirla, ayarOku, yaz, gunluk } from "./ortak.mjs";
 import { cekirdekKur } from "./cekirdek.mjs";
 import { menuKur } from "./menu.mjs";
@@ -9,6 +9,9 @@ import { menuKur } from "./menu.mjs";
 if (process.argv.includes("--kosum-yokla")) process.exit(0);
 if (process.getuid?.() === 0) { console.error("Bunu kendi kullanıcınla aç, sudo ile değil."); process.exit(1); }
 for (const a of ["ELECTRON_RUN_AS_NODE", "NODE_OPTIONS"]) delete process.env[a];
+// Windows kurulumu Başlat menüsü kısayolunu uygulamanın kendisine yazdırır. Pencereden ve tek örnek kilidinden
+// önce ayrılır: açık duran Koşum etkilenmez, veri klasörüne dokunulmaz.
+const KISAYOL_KIPI = WIN && process.argv.includes("--kosum-kisayol");
 
 // Kampüste parola kasası penceresi çıkmasın. Uygulama kasaya hiçbir şey yazmaz.
 if (process.platform === "linux") {
@@ -21,9 +24,11 @@ const EKRAN = path.join(UYGULAMA, "ekran"), KOK = "kosum://ekran/";
 const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 const TUR = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".ico": "image/x-icon", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8" };
 
-veriHazirla();
 app.setName(AD);
-app.setPath("userData", path.join(VERI, "pencere"));
+if (!KISAYOL_KIPI) {
+  veriHazirla();
+  app.setPath("userData", path.join(VERI, "pencere"));
+}
 if (WIN) app.setAppUserModelId("org.derlem.kosum");
 protocol.registerSchemesAsPrivileged([{ scheme: "kosum", privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 
@@ -31,6 +36,11 @@ let pencere = null, cekirdek = null, cikiliyor = false;
 const yay = (olay) => { if (pencere && !pencere.isDestroyed()) pencere.webContents.send("kosum-olay", olay); };
 const simge = () => [WIN ? "simge.ico" : "simge.png", "simge.png"].map((a) => path.join(UYGULAMA, "..", a)).find((y) => fs.existsSync(y));
 const temaKur = (tema) => (nativeTheme.themeSource = { sistem: "system", acik: "light", koyu: "dark" }[tema]);
+
+function kisayolYaz() {
+  const dosya = process.env.KOSUM_KISAYOL || path.join(app.getPath("appData"), "Microsoft", "Windows", "Start Menu", "Programs", AD + ".lnk");
+  return shell.writeShortcutLink(dosya, "create", { target: process.execPath, args: `"${UYGULAMA}"`, cwd: os.homedir(), icon: path.join(UYGULAMA, "..", "simge.ico"), iconIndex: 0, appUserModelId: "org.derlem.kosum" });
+}
 
 function oneGetir() {
   if (!pencere || pencere.isDestroyed()) return pencereAc();
@@ -77,8 +87,13 @@ async function kurulumDenemesi(p, dosya) {
     const cizildi = await p.webContents.executeJavaScript("new Promise((t) => { let n = 0; const b = () => window.kosum && document.querySelector('#kok')?.childElementCount ? t(true) : ++n > 100 ? t(false) : setTimeout(b, 100); b(); })");
     const d = await cekirdek.cagir("durum");
     yaz(dosya, JSON.stringify({ hazir: cizildi, surum: d.surum, korumasiz: d.korumasiz }));
-    await new Promise((t) => setTimeout(t, 500));
-    yaz(path.join(path.dirname(dosya), "ekran.png"), (await p.webContents.capturePage()).toPNG());
+    // İlk kare henüz çizilmemişse Chromium görüntü veremiyor (UnknownVizError ya da boş resim); birkaç kez denenir.
+    for (let n = 1; ; n++) {
+      await new Promise((t) => setTimeout(t, 500));
+      const resim = await p.webContents.capturePage().catch((e) => { if (n >= 12) throw e; return null; });
+      if (resim && !resim.isEmpty()) return yaz(path.join(path.dirname(dosya), "ekran.png"), resim.toPNG());
+      if (n >= 12) throw new Error("ekran görüntüsü boş");
+    }
   } catch (e) { gunluk("ana", "kurulum denemesi: " + e.message); }
 }
 
@@ -137,7 +152,9 @@ const kabuk = {
   },
 };
 
-if (!app.requestSingleInstanceLock()) app.exit(0);
+// Modül yüklenirken "ready" beklenemez (ESM'de olay hiç gelmez), o yüzden then ile.
+if (KISAYOL_KIPI) app.whenReady().then(() => app.exit(kisayolYaz() ? 0 : 1), () => app.exit(1));
+else if (!app.requestSingleInstanceLock()) app.exit(0);
 else {
   app.on("second-instance", oneGetir);
 

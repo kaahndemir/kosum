@@ -9,7 +9,8 @@
   function Yazi($s) { [regex]::Unescape($s) }
   $Ad = Yazi 'Ko\u015fum'
   $V = Join-Path $env:USERPROFILE '.kosum'; $K = Join-Path $V 'program'
-  $ElDizin = Join-Path $K 'electron'; $Exe = Join-Path $ElDizin 'electron.exe'; $Motor = Join-Path $K 'opencode.exe'
+  # Electron surum adli klasorde durur: uygulama kendini guncellerken acik electron.exe'nin klasoru tasinamaz.
+  $ElAd = "electron-$Elektron"; $ElDizin = Join-Path $K $ElAd; $Exe = Join-Path $ElDizin 'electron.exe'; $Motor = Join-Path $K 'opencode.exe'
   $Menu = [Environment]::GetFolderPath('Programs'); $Kisayol = Join-Path $Menu "$Ad.lnk"
   $KomutDizin = Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps'; $Komut = Join-Path $KomutDizin 'kosum.cmd'
 
@@ -46,10 +47,9 @@
   }
 
   $Mimari = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
-  $Islemci = Add-Type -PassThru -Namespace Kosum -Name Islemci -MemberDefinition '[DllImport("kernel32.dll")] public static extern bool IsProcessorFeaturePresent(uint f);'
   switch ($Mimari) {
     'ARM64' { $P = 'windows-arm64'; $E = 'win32-arm64' }
-    'AMD64' { $E = 'win32-x64'; $P = if ($Islemci::IsProcessorFeaturePresent(40)) { 'windows-x64' } else { 'windows-x64-baseline' } }
+    'AMD64' { $E = 'win32-x64'; $P = 'windows-x64' }
     default { throw (Yazi 'Bu bilgisayar desteklenmiyor.') }
   }
   $ElOzet = @{
@@ -83,10 +83,25 @@
     if ($hazir -and (Test-Path $hazir)) { Copy-Item $hazir $hedef } else { Invoke-WebRequest -UseBasicParsing $adres -OutFile $hedef }
   }
   function Denetle($dosya, $turu, $beklenen) {
-    if ((Get-FileHash $dosya -Algorithm $turu).Hash -ne $beklenen) { throw (Yazi '\u0130ndirilen dosya beklenenle ayn\u0131 de\u011fil, durduruldu.') }
+    # Get-FileHash kullanilmaz: PowerShell 7'den acilan 5.1 (ornegin oradan "kosum guncelle") o komutu bulamiyor.
+    $hesap = [Security.Cryptography.HashAlgorithm]::Create($turu); $akis = [IO.File]::OpenRead($dosya)
+    try { $ozet = [BitConverter]::ToString($hesap.ComputeHash($akis)).Replace('-', '') } finally { $akis.Dispose(); $hesap.Dispose() }
+    if ($ozet -ne $beklenen) { throw (Yazi '\u0130ndirilen dosya beklenenle ayn\u0131 de\u011fil, durduruldu.') }
   }
   # Yol verilmez, klasore girilir: tar.exe Turkce harfli yollari taniyamayabiliyor.
-  function Ac($klasor, $dosya) { Push-Location -LiteralPath $klasor; try { & $Tar -xf $dosya } finally { Pop-Location }; if ($LASTEXITCODE) { throw (Yazi 'Paket a\u00e7\u0131lamad\u0131.') } }
+  function PaketAc($klasor, $dosya) { Push-Location -LiteralPath $klasor; try { & $Tar -xf $dosya } finally { Pop-Location }; if ($LASTEXITCODE) { throw (Yazi 'Paket a\u00e7\u0131lamad\u0131.') } }
+  # Indirilen OpenCode bu islemcide calisiyor mu? C# derlemek (Add-Type) Turkce adli hesaplarda patladigi icin denenerek bakilir.
+  function MotorCalisir($dosya) {
+    $ErrorActionPreference = 'Continue'
+    try { & $dosya --version 2>&1 | Out-Null; return ($LASTEXITCODE -eq 0) } catch { return $false }
+  }
+  function MotorIndir($paket) {
+    Write-Host (Yazi "OpenCode $Arac indiriliyor (yakla\u015f\u0131k 60 MB)")
+    $A = Join-Path $S 'a.tgz'; Indir "https://registry.npmjs.org/opencode-$paket/-/opencode-$paket-$Arac.tgz" $A
+    Denetle $A 'SHA512' $Ozetler[$paket]
+    PaketAc $S 'a.tgz'; Remove-Item $A
+    Move-Item (Join-Path $S 'package\bin\opencode.exe') (Join-Path $S 'opencode.exe') -Force
+  }
   # Eskisi once kenara alinir; yeni yerine gecemezse geri konur.
   function Yerine($ad) {
     $hedef = Join-Path $K $ad; $eski = Join-Path $S "eski-$ad"
@@ -99,7 +114,7 @@
     if ($env:KOSUM_PAKET) { Copy-Item $env:KOSUM_PAKET $Paket }
     else { $Yayin = if ($env:KOSUM_YAYIN) { $env:KOSUM_YAYIN } else { 'https://github.com/kaahndemir/kosum/releases' }; Indir "$Yayin/download/$Surum/kosum.tar.gz" $Paket }
     Denetle $Paket 'SHA256' $Ozet
-    Ac $S 'p.tgz'
+    PaketAc $S 'p.tgz'
     $B = Join-Path $S 'kosum'
 
     if (-not $ElVar) {
@@ -107,86 +122,49 @@
       $Z = Join-Path $S 'e.zip'
       Indir "https://github.com/electron/electron/releases/download/v$Elektron/electron-v$Elektron-$E.zip" $Z
       Denetle $Z 'SHA256' $ElOzet[$E]
-      New-Item -ItemType Directory (Join-Path $S 'electron') | Out-Null
-      Ac (Join-Path $S 'electron') '..\e.zip'; Remove-Item $Z
+      New-Item -ItemType Directory (Join-Path $S $ElAd) | Out-Null
+      PaketAc (Join-Path $S $ElAd) '..\e.zip'; Remove-Item $Z
     }
     if (-not $MotorVar) {
-      Write-Host (Yazi "OpenCode $Arac indiriliyor (yakla\u015f\u0131k 60 MB)")
-      $A = Join-Path $S 'a.tgz'; Indir "https://registry.npmjs.org/opencode-$P/-/opencode-$P-$Arac.tgz" $A
-      Denetle $A 'SHA512' $Ozetler[$P]
-      Ac $S 'a.tgz'; Remove-Item $A
-      Move-Item (Join-Path $S 'package\bin\opencode.exe') (Join-Path $S 'opencode.exe')
+      MotorIndir $P
+      if ($P -eq 'windows-x64' -and -not (MotorCalisir (Join-Path $S 'opencode.exe'))) { MotorIndir 'windows-x64-baseline' }
+      if (-not (MotorCalisir (Join-Path $S 'opencode.exe'))) { throw (Yazi 'OpenCode bu bilgisayarda \u00e7al\u0131\u015fmad\u0131.') }
     }
 
     # Elle calistirildiysa acik pencere kapatilir. Uygulama kendini guncellerken (KOSUM_ACMA=yok) acik kalir.
     EskiKapat
     if ($env:KOSUM_ACMA -ne 'yok') { UygulamaKapat }
-    if (-not $ElVar) { Yerine 'electron' }
+    if (-not $ElVar) { Yerine $ElAd }
     if (-not $MotorVar) { Yerine 'opencode.exe' }
     Move-Item (Join-Path $B 'uygulama') (Join-Path $S 'uygulama'); Yerine 'uygulama'
     foreach ($f in 'simge.ico', 'simge.svg', 'kur.ps1', 'surum') { Move-Item (Join-Path $B $f) (Join-Path $K $f) -Force }
     Set-Content -Path $MotorSurum -Value $Arac -Encoding Ascii
+    # Uygulama guncellemeden sonra yeni electron.exe'yi buradan bulur.
+    Set-Content -Path (Join-Path $K 'electron-surum') -Value $Elektron -Encoding Ascii
 
     # v0.2 artiklari. Sohbetler (.kosum\ev), jeton ve eski calisma klasoru kalir.
     foreach ($f in 'baslat.mjs', 'kapi.mjs', 'logo-beyaz.svg', 'bilgi.md', 'opencode.json', 'ac.ps1') { Remove-Item (Join-Path $K $f) -Force -ErrorAction SilentlyContinue }
     foreach ($f in (Join-Path $env:USERPROFILE 'kosum.html'), (Join-Path $V 'acik'), (Join-Path $V 'ekran-sir'), (Join-Path $V 'arac.log')) { Remove-Item $f -Force -ErrorAction SilentlyContinue }
 
     New-Item -ItemType Directory -Force $KomutDizin | Out-Null
-    Copy-Item (Join-Path $B 'kosum.cmd') $Komut -Force
+    $Cmd = [IO.File]::ReadAllText((Join-Path $B 'kosum.cmd')).Replace('@ELEKTRON@', $Elektron)
+    [IO.File]::WriteAllText($Komut, $Cmd, [Text.Encoding]::ASCII)
 
     # Kisayol dogrudan electron.exe'yi acar. WScript.Shell Turkce harfli yollari bozuyor ve AppUserModelID yazamiyor,
-    # bu yuzden Windows'un kendi arayuzu kullanilir.
-    Add-Type -TypeDefinition @'
-using System;
-using System.Runtime.InteropServices;
-using System.Runtime.InteropServices.ComTypes;
-using System.Text;
-public static class KosumKisayol {
-  [ComImport, Guid("00021401-0000-0000-C000-000000000046")] class ShellLink {}
-  [ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown), Guid("000214F9-0000-0000-C000-000000000046")]
-  interface IShellLinkW {
-    void GetPath([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder f, int n, IntPtr d, uint fl);
-    void GetIDList(out IntPtr p);
-    void SetIDList(IntPtr p);
-    void GetDescription([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder s, int n);
-    void SetDescription([MarshalAs(UnmanagedType.LPWStr)] string s);
-    void GetWorkingDirectory([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder s, int n);
-    void SetWorkingDirectory([MarshalAs(UnmanagedType.LPWStr)] string s);
-    void GetArguments([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder s, int n);
-    void SetArguments([MarshalAs(UnmanagedType.LPWStr)] string s);
-    void GetHotkey(out short h);
-    void SetHotkey(short h);
-    void GetShowCmd(out int c);
-    void SetShowCmd(int c);
-    void GetIconLocation([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder s, int n, out int i);
-    void SetIconLocation([MarshalAs(UnmanagedType.LPWStr)] string s, int i);
-    void SetRelativePath([MarshalAs(UnmanagedType.LPWStr)] string s, uint r);
-    void Resolve(IntPtr h, uint fl);
-    void SetPath([MarshalAs(UnmanagedType.LPWStr)] string s);
-  }
-  [StructLayout(LayoutKind.Sequential, Pack = 4)] struct Anahtar { public Guid fmtid; public uint pid; }
-  [StructLayout(LayoutKind.Sequential)] struct Deger { public ushort vt, r1, r2, r3; public IntPtr p; public IntPtr p2; }
-  [ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown), Guid("886d8eeb-8cf2-4446-8d02-cdba1dbdcf99")]
-  interface IPropertyStore {
-    void GetCount(out uint n);
-    void GetAt(uint i, out Anahtar a);
-    void GetValue(ref Anahtar a, out Deger d);
-    void SetValue(ref Anahtar a, ref Deger d);
-    void Commit();
-  }
-  public static void Yaz(string dosya, string hedef, string arg, string calisma, string simge, string kimlik) {
-    IShellLinkW l = (IShellLinkW)new ShellLink();
-    l.SetPath(hedef); l.SetArguments(arg); l.SetWorkingDirectory(calisma); l.SetIconLocation(simge, 0);
-    IPropertyStore o = (IPropertyStore)l;
-    Anahtar a = new Anahtar(); a.fmtid = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"); a.pid = 5;
-    Deger d = new Deger(); d.vt = 31; d.p = Marshal.StringToCoTaskMemUni(kimlik);
-    try { o.SetValue(ref a, ref d); o.Commit(); } finally { Marshal.FreeCoTaskMem(d.p); }
-    ((IPersistFile)l).Save(dosya, true);
-  }
-}
-'@
+    # bu yuzden kisayolu kurulan uygulama kendisi yazar (ana.mjs, --kosum-kisayol).
     New-Item -ItemType Directory -Force $Menu | Out-Null
-    [KosumKisayol]::Yaz($Kisayol, $Exe, ('"' + (Join-Path $K 'uygulama') + '"'), $env:USERPROFILE, (Join-Path $K 'simge.ico'), 'org.derlem.kosum')
+    Remove-Item $Kisayol -Force -ErrorAction SilentlyContinue
+    $env:KOSUM_KISAYOL = $Kisayol; Remove-Item Env:ELECTRON_RUN_AS_NODE, Env:NODE_OPTIONS -ErrorAction SilentlyContinue
+    try {
+      $Y = Start-Process -FilePath $Exe -PassThru -ArgumentList "`"$(Join-Path $K 'uygulama')`" --kosum-kisayol `"--user-data-dir=$(Join-Path $S 'profil')`""
+      # Cikis kodu okunabilsin diye surec tutamaci bastan alinir.
+      $null = $Y.Handle
+      if (-not $Y.WaitForExit(60000)) { $Y.Kill(); throw (Yazi 'Ba\u015flat men\u00fcs\u00fc k\u0131sayolu yaz\u0131lamad\u0131.') }
+    } finally { Remove-Item Env:KOSUM_KISAYOL }
+    if ($Y.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $Kisayol)) { throw (Yazi 'Ba\u015flat men\u00fcs\u00fc k\u0131sayolu yaz\u0131lamad\u0131.') }
+
+    # Eski Electron klasorleri. Icinden uygulama calisiyorsa adi degistirilemez, bir sonraki kurulumda silinir.
+    Get-ChildItem $K -Directory -Force -Filter 'electron*' | Where-Object { $_.Name -ne $ElAd } | ForEach-Object { try { [IO.Directory]::Move($_.FullName, (Join-Path $S $_.Name)) } catch { Write-Host "Eski klasor kullanimda, sonraki kurulumda silinecek: $($_.Exception.Message)" } }
 
     Write-Host (Yazi "Kuruldu. Ba\u015flat men\u00fcs\u00fcnden `"$Ad`" ile a\u00e7.")
     if ($env:KOSUM_ACMA -ne 'yok') { Start-Process -FilePath $Kisayol }

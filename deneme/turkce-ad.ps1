@@ -16,5 +16,6 @@ Get-Content -Raw $Is\cikti\kur.ps1 | iex
 "@ | Set-Content "$Is\calis.ps1" -Encoding Ascii
 $Kimlik = New-Object System.Management.Automation.PSCredential("$env:COMPUTERNAME\$Ad", $Sifre)
 $P = Start-Process powershell -Credential $Kimlik -LoadUserProfile -WorkingDirectory $Is -PassThru -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File $Is\calis.ps1" -RedirectStandardOutput "$Is\cikti.txt" -RedirectStandardError "$Is\hata.txt"
-$null = $P.WaitForExit(420000); Get-Content "$Is\cikti.txt" -Encoding UTF8; Get-Content "$Is\hata.txt" -Encoding UTF8
+if (-not $P.WaitForExit(600000)) { Write-Output 'KALDI  10 dakikada bitmedi'; taskkill /PID $P.Id /T /F | Out-Null }
+Get-Content "$Is\cikti.txt" -Encoding UTF8; Get-Content "$Is\hata.txt" -Encoding UTF8
 if ((Get-Content "$Is\kod.txt" -ErrorAction SilentlyContinue) -ne '0 0') { Write-Output 'KALDI'; exit 1 }

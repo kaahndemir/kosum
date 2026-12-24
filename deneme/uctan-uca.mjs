@@ -42,7 +42,7 @@ const yasiyor = (p) => { try { process.kill(p, 0); return true; } catch { return
 function uygulamaKomutu() {
   const bayrak = ["--remote-debugging-port=0", ...(MAC ? ["--use-mock-keychain"] : [])];
   if (!KURULU) return [process.env.ELEKTRON, [path.join(Y, "uygulama"), ...bayrak]];
-  if (WIN) return [path.join(K, "electron", "electron.exe"), [path.join(K, "uygulama"), ...bayrak]];
+  if (WIN) return [path.join(K, "electron-" + oku(path.join(K, "electron-surum")).trim(), "electron.exe"), [path.join(K, "uygulama"), ...bayrak]];
   // Kullanıcının çalıştırdığı başlatıcının kendisi: koruma yoklaması da denenmiş olur.
   return [path.join(EV, ".local/bin/kosum"), bayrak];
 }

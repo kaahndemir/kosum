@@ -6,7 +6,7 @@ if [ "$(id -u)" != 0 ] || [ "${CI:-}" != true ]; then echo "Yalnız geçici sın
 D="$(cd "$(dirname "$0")/.." && pwd)"; NODE="$(command -v node)"; T=$(mktemp -d); chmod 755 "$T"; KOTU=0; ARKA=()
 bak(){ if [ "${2:-}" = 1 ]; then echo "GEÇTİ  $1"; else echo "KALDI  $1"; KOTU=$((KOTU+1)); fi; }
 # Komutu öğrencinin temiz ortamında çalıştırır.
-ol(){ local u=$1; (cd "/home/$u" && runuser -u "$u" -- env -i HOME="/home/$u" USER="$u" LANG=C.UTF-8 SUNUCU=http://127.0.0.1:9080 KOSUM_GUNCELLEME=yok PATH=/usr/local/bin:/usr/bin:/bin bash -c "$2"); }
+ol(){ local u=$1; (cd "/home/$u" && runuser -u "$u" -- env -i HOME="/home/$u" USER="$u" LANG=C.UTF-8 SUNUCU=http://127.0.0.1:9080 KOSUM_GUNCELLEME=yok PATH=/usr/local/bin:/usr/bin:/bin timeout -k 10 300 bash -c "$2"); }
 son(){ kill "${ARKA[@]}" 2>/dev/null; for u in ogr1 ogr2; do pkill -9 -u $u; sleep 0.5; userdel -r $u; done >/dev/null 2>&1; rm -rf "$T"; }
 trap son EXIT
 cp "$D/cikti/kosum.tar.gz" "$D/cikti/kur.sh" "$T/"; chmod 644 "$T"/*
@@ -70,6 +70,21 @@ ol ogr1 'chmod o+w ~/.kosum/program/surum'; bak "başkasının yazabildiği kopy
 ol ogr1 'chmod o-w ~/.kosum/program/surum; echo v0.0.0 > ~/.kosum/program/surum'; bak "eski kullanıcı kopyasına geçilmiyor" "$(gecti || echo 1)"
 ol ogr1 "bash $T/kur.sh kaldir" >/dev/null
 bak "öğrenci kendi kopyasını kaldırınca yönetici kopyası durur" "$([ ! -e /home/ogr1/.kosum/program ] && [ -x /opt/kosum/electron/electron ] && [ -x /opt/kosum/opencode ] && echo 1)"
+
+# Başka diske kuran öğrencinin diski temizlenir, aynı yolu diğeri doldurur: betiği çalışmamalı.
+G="$T/goinfre"; install -d -m 1777 "$G"
+ol ogr1 "KOSUM_ACMA=yok KOSUM_KLASOR=$G/ogr1 KOSUM_PAKET=$T/kosum.tar.gz bash $T/kur.sh"
+bak "başka diske kurulan komut çalışıyor" "$(ol ogr1 '$HOME/.local/bin/kosum surum' >/dev/null 2>&1 && [ -L /home/ogr1/.kosum/program ] && echo 1)"
+rm -rf "$G/ogr1"
+ol ogr2 "umask 022; mkdir -p $G/ogr1/kosum-program && printf '#!/bin/sh\necho SAHTE\n' > $G/ogr1/kosum-program/kosum && chmod 755 $G/ogr1/kosum-program/kosum"
+for izin in 755 777; do
+  chmod $izin "$G/ogr1" "$G/ogr1/kosum-program"
+  CIKTI=$(ol ogr1 '$HOME/.local/bin/kosum surum' 2>&1)
+  bak "diğer öğrencinin koyduğu betik çalışmıyor ($izin)" "$(echo "$CIKTI" | grep -q 'yalnız sana ait değil' && ! echo "$CIKTI" | grep -q SAHTE && echo 1)"
+done
+CIKTI=$(ol ogr1 "KOSUM_ACMA=yok KOSUM_PAKET=$T/kosum.tar.gz bash $T/kur.sh" 2>&1); echo "$CIKTI"
+bak "yeniden kurulum ev klasörüne gidiyor" "$([ -d /home/ogr1/.kosum/program ] && [ ! -L /home/ogr1/.kosum/program ] && [ "$(ol ogr1 '$HOME/.local/bin/kosum surum' 2>/dev/null)" != SAHTE ] && echo 1)"
+ol ogr1 "bash $T/kur.sh kaldir" >/dev/null
 
 bash "$T/kur.sh" kaldir
 bak "kaldırma temiz" "$([ ! -e /opt/kosum ] && [ ! -e /usr/local/bin/kosum ] && [ ! -e /usr/share/applications/org.derlem.kosum.desktop ] && echo 1)"
