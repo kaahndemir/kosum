@@ -74,16 +74,16 @@ bak "öğrenci kendi kopyasını kaldırınca yönetici kopyası durur" "$([ ! -
 # Başka diske kuran öğrencinin diski temizlenir, aynı yolu diğeri doldurur: betiği çalışmamalı.
 G="$T/goinfre"; install -d -m 1777 "$G"
 ol ogr1 "KOSUM_ACMA=yok KOSUM_KLASOR=$G/ogr1 KOSUM_PAKET=$T/kosum.tar.gz bash $T/kur.sh"
-bak "başka diske kurulan komut çalışıyor" "$(ol ogr1 '~/.local/bin/kosum surum' >/dev/null 2>&1 && [ -L /home/ogr1/.kosum/program ] && echo 1)"
+bak "başka diske kurulan komut çalışıyor" "$(ol ogr1 '$HOME/.local/bin/kosum surum' >/dev/null 2>&1 && [ -L /home/ogr1/.kosum/program ] && echo 1)"
 rm -rf "$G/ogr1"
 ol ogr2 "umask 022; mkdir -p $G/ogr1/kosum-program && printf '#!/bin/sh\necho SAHTE\n' > $G/ogr1/kosum-program/kosum && chmod 755 $G/ogr1/kosum-program/kosum"
 for izin in 755 777; do
   chmod $izin "$G/ogr1" "$G/ogr1/kosum-program"
-  CIKTI=$(ol ogr1 '~/.local/bin/kosum surum' 2>&1)
+  CIKTI=$(ol ogr1 '$HOME/.local/bin/kosum surum' 2>&1)
   bak "diğer öğrencinin koyduğu betik çalışmıyor ($izin)" "$(echo "$CIKTI" | grep -q 'yalnız sana ait değil' && ! echo "$CIKTI" | grep -q SAHTE && echo 1)"
 done
 CIKTI=$(ol ogr1 "KOSUM_ACMA=yok KOSUM_PAKET=$T/kosum.tar.gz bash $T/kur.sh" 2>&1); echo "$CIKTI"
-bak "yeniden kurulum ev klasörüne gidiyor" "$([ -d /home/ogr1/.kosum/program ] && [ ! -L /home/ogr1/.kosum/program ] && [ "$(ol ogr1 '~/.local/bin/kosum surum' 2>/dev/null)" != SAHTE ] && echo 1)"
+bak "yeniden kurulum ev klasörüne gidiyor" "$([ -d /home/ogr1/.kosum/program ] && [ ! -L /home/ogr1/.kosum/program ] && [ "$(ol ogr1 '$HOME/.local/bin/kosum surum' 2>/dev/null)" != SAHTE ] && echo 1)"
 ol ogr1 "bash $T/kur.sh kaldir" >/dev/null
 
 bash "$T/kur.sh" kaldir
