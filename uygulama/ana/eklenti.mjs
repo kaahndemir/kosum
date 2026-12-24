@@ -1,6 +1,6 @@
 // OpenCode'un içinde çalışan eklenti; motor her açılışta eklenti klasörüne kopyalar. Yalnız Node modülleri kullanır.
 // OpenCode'un tek başına kapatmadığı açıklar burada kapanır: sorulmadan çalışan komut, klasörden kaçan dosya yolu.
-import fs from "node:fs"; import path from "node:path";
+import fs from "node:fs"; import os from "node:os"; import path from "node:path";
 
 const WIN = process.platform === "win32";
 const PS = /^(pwsh|powershell)(\.exe)?$/i;
@@ -43,6 +43,39 @@ function gercek(yol) {
 const icinde = (yol, kok) => { const r = path.relative(kok, yol); return r !== ".." && !r.startsWith(".." + path.sep) && !path.isAbsolute(r); };
 // Windows ".git." ya da ".git::$INDEX_ALLOCATION" yazımını da .git sayar.
 const gitMi = (yol) => yol.split(path.sep).some((p) => (WIN ? p.split(":")[0].replace(/[. ]+$/, "") : p).toLowerCase() === ".git");
+
+// ---- Modele verilen ön bilgi ----
+// OpenCode modele İngilizce uzun araç tarifleri ve tam yollu bir ortam bilgisi verir. Bilge uzun yolları yanlış kopyalıyor,
+// olmayan klasörlere yazıyordu. Aynı bilgi burada kısa, Türkçe ve çalışma klasörüne göre verilir.
+const yazi = (description) => ({ type: "string", description });
+const YOL = yazi("Dosyanın çalışma klasörüne göre adı. Örnek: topla.c");
+const ARACLAR = {
+  bash: ["Çalışma klasöründe bir komut çalıştırır ve çıktısını verir. Derlemek, programı çalıştırmak ve dosyaları listelemek için kullan.", { command: yazi("Çalıştırılacak komut") }],
+  read: ["Bir dosyanın içeriğini ya da bir klasördeki adları okur.", { filePath: YOL }],
+  write: ["Dosya oluşturur ya da var olan dosyanın yerine yenisini yazar.", { filePath: YOL, content: yazi("Dosyanın içeriği, baştan sona. Kod dosyasında kodun kendisi, #include satırları dahil.") }],
+  edit: ["Var olan bir dosyada bir parçayı değiştirir. Dosyayı önce read ile oku.", { filePath: YOL, oldString: yazi("Dosyadaki eski parça, birebir aynı"), newString: yazi("Yerine gelecek parça") }],
+};
+
+function sistemAdi() {
+  if (WIN) return "Windows";
+  if (process.platform === "darwin") return "macOS";
+  try { return "Linux (" + /^PRETTY_NAME="?([^"\n]{1,60})/m.exec(fs.readFileSync("/etc/os-release", "utf8"))[1] + ")"; } catch { return "Linux"; }
+}
+// Yalnız adlar, en çok 30 tane. Ev klasörü seçiliyse kişisel adlar modele gitmesin diye liste verilmez.
+function klasorListesi(klasor) {
+  if (gercek(klasor) === gercek(process.env.KOSUM_EV || os.homedir())) return "";
+  try {
+    const hepsi = fs.readdirSync(klasor, { withFileTypes: true }).filter((d) => !d.name.startsWith(".")).sort((a, b) => (a.name < b.name ? -1 : 1));
+    const adlar = hepsi.slice(0, 30).map((d) => d.name.replace(/[\p{C}\p{Zl}\p{Zp}]/gu, "").slice(0, 60) + (d.isDirectory() ? "/" : ""));
+    return adlar.length ? `\n- Klasördekiler: ${adlar.join(", ")}${hepsi.length > 30 ? ` ve ${hepsi.length - 30} tane daha` : ""}` : "\n- Klasör şu an boş.";
+  } catch { return ""; }
+}
+export const ortamBilgisi = (klasor, kabuk) => `Çalıştığın yer:
+- Koşum adlı masaüstü uygulamasının içindesin. Kullanıcı 42 İstanbul öğrencisi, seninle sohbet penceresinden yazışıyor.
+- İşletim sistemi: ${sistemAdi()}. Komutlar ${PS.test(path.basename(kabuk)) ? "PowerShell" : "bash"} ile çalışır.
+- Çalışma klasörü: ${path.basename(klasor)}. Zaten bu klasörün içindesin: dosyaları ve komutları yalnız dosya adıyla yaz, başına klasör adı ya da tam yol koyma.${klasorListesi(klasor)}
+- Bugün: ${new Date().toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric", weekday: "long" })}.
+- Araçların: read dosya okur, write dosya yazar, edit dosyada parça değiştirir, bash komut çalıştırır. Bunların hepsini yapabilirsin. İzni uygulama kendisi sorar. İnternette arama yapamazsın.`;
 
 export const Kosum = async ({ directory, worktree }) => {
   const kabuk = process.env.KOSUM_KABUK || "";
@@ -87,6 +120,15 @@ export const Kosum = async ({ directory, worktree }) => {
         dosyaDenetle(tool, args.filePath);
         if (tool === "read") yonergeDenetle(args.filePath);
       } else if (tool !== "invalid") throw new Error("Bu araç Koşum'da kapalı.");
+    },
+    "tool.definition": async ({ toolID }, tanim) => {
+      const a = ARACLAR[toolID];
+      if (!a) return;
+      tanim.description = a[0];
+      tanim.jsonSchema = { type: "object", properties: a[1], required: Object.keys(a[1]) };
+    },
+    "experimental.chat.system.transform": async (_, { system }) => {
+      for (let i = 0; i < system.length; i++) system[i] = system[i].replace(/(?:You are powered by the model named [^\n]*\n)?[^\n]*\n<env>[\s\S]*?<\/env>/, () => "\n" + ortamBilgisi(directory, kabuk));
     },
     event: async ({ event }) => {
       const p = event.properties;

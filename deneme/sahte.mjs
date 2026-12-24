@@ -1,6 +1,6 @@
 // Yalnız deneme: sahte 42 (9042) ve sahte model (9000). Kapılar SAHTE_42 ve SAHTE_MODEL ile değişir; RESIM=yok fotoğraf vermez.
 // Modelin davranışı son kullanıcı iletisindeki etiketle seçilir; etiketsiz iletiye "Merhaba, sınır <max_tokens>" der.
-//   [yavas] [uzun] [dusun] [yaz] [bash] [bash2] [dis:/tam/yol] [dongu] [ortam] [401] [429] [500] [uzunluk] [tasma] [yon]
+//   [yavas] [uzun] [dusun] [yaz] [bash] [bash2] [dis:/tam/yol] [dongu] [ortam] [sistem] [401] [429] [500] [uzunluk] [tasma] [yon]
 //   [arac:<base64url JSON [ad, girdi]>] verilen aracı çağırır. [tasma1] ve [401bir] yalnız ilk istekte hata verir.
 import http from "node:http";
 
@@ -48,6 +48,7 @@ http.createServer((q, r) => { let b = ""; q.on("data", (x) => b += x).on("end", 
   if (e("dongu")) return arac("bash", { command: "echo ayni", description: "Aynı komut" });
   if (dis) return arac("write", { filePath: dis[1], content: "dışarı\n" });
   if (e("yaz")) return arac("write", { filePath: "merhaba.txt", content: "Merhaba dünya\nikinci satır\n" });
+  if (e("sistem")) { await akit(JSON.stringify({ sistem: metni(ms.find((m) => m.role === "system")), araclar: (j.tools || []).map((t) => t.function), sicaklik: j.temperature, paralel: j.parallel_tool_calls }), 400, 1); return bitir(); }
   if (e("ortam")) return arac("bash", { command: 'echo "HOME=$HOME P=[$OPENCODE_SERVER_PASSWORD] S=[$MODEL_SIR]"', description: "Ortam" });
   if (e("bash2")) return arac("bash", { command: "echo baska-komut", description: "Başka komut" });
   if (e("bash")) return arac("bash", { command: "echo merhaba-bash", description: "Selam yazar" });

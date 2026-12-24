@@ -18,7 +18,8 @@ Object.assign(process.env, ORTAM);
 
 // Ağ, OpenCode'un arka arkaya yolladığı iki bitiş olayını (session.status idle, session.idle) ayrı parçalarda getirebilir.
 // gecikme > 0 iken ikincisi ve ondan sonrakiler o kadar ms bekletilir.
-let gecikme = 0; const asilFetch = globalThis.fetch;
+// ikinciBitis > 0 iken aynı sohbetin arka arkaya gelen ikinci "session.status idle" bildirimi o kadar ms bekletilir.
+let gecikme = 0, ikinciBitis = 0, sonBitis = false; const asilFetch = globalThis.fetch;
 globalThis.fetch = async (u, o) => {
   const c = await asilFetch(u, o);
   if (!String(u).endsWith("/global/event") || !c.ok) return c;
@@ -26,11 +27,15 @@ globalThis.fetch = async (u, o) => {
   return new Response(c.body.pipeThrough(new TransformStream({
     async transform(parca, cikis) {
       const bloklar = (kalan + coz.decode(parca, { stream: true })).split("\n\n"); kalan = bloklar.pop();
-      for (const b of bloklar) { if (gecikme && b.includes('"type":"session.idle"')) await bekle(gecikme); cikis.enqueue(kodla.encode(b + "\n\n")); }
+      for (const b of bloklar) {
+        if (b.includes('"type":"session.status"')) { const bos = /"type":"idle"/.test(b); if (bos && sonBitis && ikinciBitis) { gecikenBitis++; await bekle(ikinciBitis); } sonBitis = bos; }
+        if (gecikme && b.includes('"type":"session.idle"')) await bekle(gecikme); cikis.enqueue(kodla.encode(b + "\n\n"));
+      }
     },
   })), { status: c.status, headers: c.headers });
 };
 
+let gecikenBitis = 0;
 const surecler = [];
 const ac = (f, e) => { const p = spawn(process.execPath, [f], { env: { ...process.env, ...e }, stdio: ["ignore", "ignore", "ignore"] }); surecler.push(p); return p; };
 ac(path.join(Y, "deneme/sahte.mjs"), { SAHTE_42: "9142", SAHTE_MODEL: "9100" });
@@ -179,6 +184,13 @@ async function calis() {
   bak("sohbette izin başka sohbeti kapsamaz", !!izin);
   await K("izin.cevap", { id: izin.id, cevap: "reddet" }); await bosta(s.id, s.bas);
 
+  // Modelin ön bilgisi: kısa, Türkçe, çalışma klasörüne göre.
+  fs.writeFileSync(path.join(calisma, "ornek.c"), ""); fs.writeFileSync(path.join(calisma, ".gizli"), "");
+  s = await yolla(null, "[sistem]"); await bosta(s.id, s.bas);
+  const on = JSON.parse(metin(await sonModel(s.id)));
+  bak("modele ortam bilgisi verilir", ["macOS", "Linux", "Windows"].some((x) => on.sistem.includes("İşletim sistemi: " + x)) && on.sistem.includes("Çalışma klasörü: kosum-calisma.") && /Klasördekiler: .*ornek\.c/.test(on.sistem) && !on.sistem.includes(".gizli") && !on.sistem.includes("<env>") && !on.sistem.includes(calisma), on.sistem.slice(-1200));
+  bak("araç tarifleri Türkçe, sıcaklık gider, komutlar sırayla", on.araclar.length === 4 && on.araclar.every((a) => a.description.length < 200 && Object.values(a.parameters.properties).every((x) => !/^The /.test(x.description))) && on.sicaklik === 0.2 && on.paralel === false, on.araclar);
+  fs.rmSync(path.join(calisma, "ornek.c")); fs.rmSync(path.join(calisma, ".gizli"));
   s = await yolla(null, "[ortam]"); izin = await izinBekle(s.bas);
   await K("izin.cevap", { id: izin.id, cevap: "birkez" }); await bosta(s.id, s.bas);
   a = araclar(await sonModel(s.id))[0];
@@ -420,6 +432,16 @@ async function guvenlik({ K, yolla, bosta, izinBekle, sonModel, araclar, calisma
   if (izin) await K("izin.cevap", { id: izin.id, cevap: "birkez" }).catch(() => {});
   await olana(async () => (await K("sohbet.ac", sohbet)).sohbet.durum === "bos");
   bak("önceki turun geciken bitişi yeni turu kapatmaz", izin?.komut === "echo gec" && !erken && araclar(await sonModel(sohbet))[0]?.cikti?.trim() === "gec", { izin, erken });
+
+  // Durdurulan turun ikinci bitişi de gecikebilir.
+  ikinciBitis = 1500;
+  s = await yolla(sohbet, "[yavas] uzun anlat"); await olana(() => olaylar.slice(s.bas).some((o) => o.tur === "ek" || (o.tur === "mesaj" && o.mesaj.kim === "model")), 8000); await K("sohbet.durdur", sohbet); await bosta(sohbet, s.bas);
+  s = await komutCagir(sohbet, "echo gec2"); izin = await izinBekle(s.bas); await bekle(500);
+  const erken2 = olaylar.slice(s.bas).some((o) => (o.tur === "sohbet" && o.sohbet.id === sohbet && o.sohbet.durum === "bos") || o.tur === "izin-bitti");
+  ikinciBitis = 0;
+  if (izin) await K("izin.cevap", { id: izin.id, cevap: "birkez" }).catch(() => {});
+  await olana(async () => (await K("sohbet.ac", sohbet)).sohbet.durum === "bos");
+  bak("durdurulan turun ikinci bitişi yeni turu kapatmaz", gecikenBitis > 0 && izin?.komut === "echo gec2" && !erken2, { izin, erken2, gecikenBitis });
 
   // ---- Dosya yolları ----
   const veriJeton = path.join(VERI, "jeton"), disarida = path.join(T, "bag-disi"); fs.mkdirSync(disarida);
