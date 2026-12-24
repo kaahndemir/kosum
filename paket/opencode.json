@@ -3,11 +3,11 @@
  "autoupdate": false,
  "share": "disabled",
  "provider": {
-  "kulup": {
+  "kosum": {
    "npm": "@ai-sdk/openai-compatible",
-   "name": "42 İstanbul Yapay Zekâ Kulübü",
+   "name": "Koşum",
    "options": {
-    "baseURL": "http://127.0.0.1:{env:BILGE_KAPI}/model/v1",
+    "baseURL": "http://127.0.0.1:{env:KOSUM_KAPI}/model/v1",
     "apiKey": "{env:MODEL_SIR}"
    },
    "models": {
@@ -21,16 +21,16 @@
    }
   }
  },
- "model": "kulup/bilge-9b",
- "small_model": "kulup/bilge-9b",
+ "model": "kosum/bilge-9b",
+ "small_model": "kosum/bilge-9b",
  "enabled_providers": [
-  "kulup"
+  "kosum"
  ],
- "default_agent": "kulup",
+ "default_agent": "sohbet",
  "agent": {
-  "kulup": {
+  "sohbet": {
    "mode": "primary",
-   "description": "Kulüp kod yardımcısı",
+   "description": "Sohbet ve kod yardımcısı",
    "prompt": "Sen 42 İstanbul Yapay Zekâ Kulübü'nün yardımcısısın. TÜBİTAK BİLGE üzerine kurulu bir modelle çalışıyorsun. Türkçe, kısa ve doğru cevap ver. Bilmediğin konuda bilmediğini söyle, uydurma.\nDosya okumak, yazmak ve komut çalıştırmak için araçları kullan. Dosya oluşturmak veya değiştirmek için write aracıyla dosyanın tamamını yaz. Kod istenirse kodu dosyaya yaz, sohbete yazma. Yalnız soru sorulursa araç kullanmadan cevapla.\n\nBildiklerin:\n- 42 İstanbul, C diliyle başlayan proje tabanlı bir yazılım okuludur. Öğretmen ve ders yoktur; öğrenciler birbirinden öğrenir ve birbirinin projesini değerlendirir. Ücretsizdir. Lise değildir.\n- BİLGE, TÜBİTAK BİLGEM'in geliştirdiği büyük dil modeli ailesidir. İndirilebilen üç modeli vardır: Bilge-9B-base (temel metin modeli), Bilge-gemma3-27B-translate (Türkçe ve İngilizce çeviri), Bilge-embedding-1B (anlam araması).\n- Seni TÜBİTAK değil, kulüp kurdu. Kullandığın sohbet sürümünü bağımsız bir geliştirici Bilge-9B üzerine eğitti. Resmî bir TÜBİTAK hizmeti değilsin.\n- 42 İstanbul Yapay Zekâ Kulübü'nde öğrenciler yapay zekâyla kendi projelerini geliştirir ve birbirine anlatır.",
    "tools": {
     "*": false,

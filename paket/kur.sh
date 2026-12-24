@@ -1,18 +1,18 @@
 #!/bin/bash
-# Kulüp ekranını Linux ve Mac'e kurar.
+# Koşum'u Linux ve Mac'e kurar.
 #   bash kur.sh             yalnız kendi hesabın için
 #   sudo bash kur.sh        bilgisayarın bütün kullanıcıları için (yalnız Linux)
-#   bash kur.sh kaldir      kaldırır; sohbetlerin ~/.bilge klasöründe kalır
+#   bash kur.sh kaldir      kaldırır; sohbetlerin ~/.kosum klasöründe kalır
 set -euo pipefail
-SURUM="@SURUM@"; OZET="@OZET@"; ARAC=1.19.6; AD="42 Yapay Zekâ Kulübü"
+SURUM="@SURUM@"; OZET="@OZET@"; ARAC=1.19.6; AD="Koşum"
 dur(){ echo "$1" >&2; exit 1; }
 # İndirme yarıda kesilirse yarım betik çalışmasın diye her şey bu işlevin içinde.
 kur(){
   local I M K KOMUT MENU UYG P H B f
-  I=$(uname -s); M=$(uname -m); K="$HOME/.bilge/program"; KOMUT="$HOME/.local/bin/bilge"; MENU="$HOME/.local/share/applications"; UYG="$HOME/Applications/$AD.app"
-  if [ "$(id -u)" = 0 ]; then [ "$I" = Linux ] || dur "Mac'te sudo kullanma."; K=/opt/bilge; KOMUT=/usr/local/bin/bilge; MENU=/usr/share/applications; fi
+  I=$(uname -s); M=$(uname -m); K="$HOME/.kosum/program"; KOMUT="$HOME/.local/bin/kosum"; MENU="$HOME/.local/share/applications"; UYG="$HOME/Applications/$AD.app"
+  if [ "$(id -u)" = 0 ]; then [ "$I" = Linux ] || dur "Mac'te sudo kullanma."; K=/opt/kosum; KOMUT=/usr/local/bin/kosum; MENU=/usr/share/applications; fi
   if [ "$(id -u)" != 0 ] && [ -x "$KOMUT" ] && [ -f "$K/baslat.mjs" ]; then "$KOMUT" kapat >/dev/null 2>&1 || true; fi
-  if [ "${1:-}" = kaldir ]; then rm -rf "$K"; rm -f "$KOMUT"; if [ "$I" = Darwin ]; then rm -rf "$UYG"; else rm -f "$MENU/bilge-kulup.desktop"; fi; echo "Kaldırıldı."; return; fi
+  if [ "${1:-}" = kaldir ]; then rm -rf "$K"; rm -f "$KOMUT"; if [ "$I" = Darwin ]; then rm -rf "$UYG"; else rm -f "$MENU/kosum.desktop"; fi; echo "Kaldırıldı."; return; fi
   case "$I/$M" in
     Linux/x86_64) P=linux-x64; grep -qw avx2 /proc/cpuinfo || P=linux-x64-baseline;;
     Linux/aarch64|Linux/arm64) P=linux-arm64;;
@@ -29,12 +29,12 @@ kur(){
   esac
   T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT; umask 022
   B="$(cd "$(dirname "${BASH_SOURCE[0]:-/yok/x}")" 2>/dev/null && pwd || true)"
-  # Zip'ten değil tek satırla çalıştırıldıysa kulübün dosyaları da indirilir.
+  # Zip'ten değil tek satırla çalıştırıldıysa Koşum'un dosyaları da indirilir.
   if [ ! -f "$B/kapi.mjs" ] || [ ! -f "$B/baslat.mjs" ]; then
     case "$SURUM" in v*) ;; *) dur "Bu betik tek başına çalışmaz, paketi indir.";; esac
-    if [ -n "${KAMPUS_PAKET:-}" ]; then cp "$KAMPUS_PAKET" "$T/p.tgz"; else curl -fsSL --retry 3 "https://github.com/kaahndemir/kampus-yz/releases/download/$SURUM/yapay-zeka-kulubu.tar.gz" -o "$T/p.tgz" || dur "Paket indirilemedi."; fi
+    if [ -n "${KOSUM_PAKET:-}" ]; then cp "$KOSUM_PAKET" "$T/p.tgz"; else curl -fsSL --retry 3 "https://github.com/kaahndemir/kosum/releases/download/$SURUM/kosum.tar.gz" -o "$T/p.tgz" || dur "Paket indirilemedi."; fi
     [ "$(openssl dgst -sha256 "$T/p.tgz" | awk '{print $NF}')" = "$OZET" ] || dur "İndirilen paket beklenenle aynı değil, durduruldu."
-    tar --no-same-owner -xzf "$T/p.tgz" -C "$T"; B="$T/yapay-zeka-kulubu"
+    tar --no-same-owner -xzf "$T/p.tgz" -C "$T"; B="$T/kosum"
   fi
   echo "OpenCode $ARAC indiriliyor (yaklaşık 60 MB)"
   curl -fsSL --retry 3 "https://registry.npmjs.org/opencode-$P/-/opencode-$P-$ARAC.tgz" -o "$T/a.tgz" || dur "OpenCode indirilemedi. İnternet bağlantını kontrol et."
@@ -48,14 +48,14 @@ kur(){
   rm -f "$K/baslat.sh" "$KOMUT"; printf '#!/bin/sh\nBUN_BE_BUN=1 exec "%s/opencode" "%s/baslat.mjs" "$@"\n' "$K" "$K" > "$KOMUT"; chmod 755 "$KOMUT"
   if [ "$I" = Darwin ]; then
     mkdir -p "$UYG/Contents/MacOS" "$UYG/Contents/Resources"; install -m 644 "$B/simge.icns" "$UYG/Contents/Resources/simge.icns"
-    printf '#!/bin/bash\nmkdir -p "$HOME/.bilge"\nnohup "%s" > "$HOME/.bilge/ekran.log" 2>&1 < /dev/null &\n' "$KOMUT" > "$UYG/Contents/MacOS/ac"; chmod 755 "$UYG/Contents/MacOS/ac"
-    printf '%s\n' "<?xml version=\"1.0\" encoding=\"UTF-8\"?><!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\"><plist version=\"1.0\"><dict><key>CFBundleExecutable</key><string>ac</string><key>CFBundleIdentifier</key><string>org.derlem.yz</string><key>CFBundleName</key><string>$AD</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleShortVersionString</key><string>1.0</string><key>CFBundleIconFile</key><string>simge</string><key>LSUIElement</key><true/></dict></plist>" > "$UYG/Contents/Info.plist"
-    touch "$UYG"; echo "Kuruldu. Uygulama: $UYG"; [ "${KULUP_ACMA:-}" = yok ] || open "$UYG" || true
+    printf '#!/bin/bash\nmkdir -p "$HOME/.kosum"\nnohup "%s" > "$HOME/.kosum/ekran.log" 2>&1 < /dev/null &\n' "$KOMUT" > "$UYG/Contents/MacOS/ac"; chmod 755 "$UYG/Contents/MacOS/ac"
+    printf '%s\n' "<?xml version=\"1.0\" encoding=\"UTF-8\"?><!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\"><plist version=\"1.0\"><dict><key>CFBundleExecutable</key><string>ac</string><key>CFBundleIdentifier</key><string>org.derlem.kosum</string><key>CFBundleName</key><string>$AD</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleShortVersionString</key><string>1.0</string><key>CFBundleIconFile</key><string>simge</string><key>LSUIElement</key><true/></dict></plist>" > "$UYG/Contents/Info.plist"
+    touch "$UYG"; echo "Kuruldu. Uygulama: $UYG"; [ "${KOSUM_ACMA:-}" = yok ] || open "$UYG" || true
   else
     mkdir -p "$MENU"
-    printf '[Desktop Entry]\nType=Application\nName=%s\nComment=Soru sor, kod yaz, çeviri yap\nExec="%s"\nIcon=%s\nTerminal=false\nCategories=Development;\n' "$AD" "$KOMUT" "$K/simge.svg" > "$MENU/bilge-kulup.desktop"; chmod 644 "$MENU/bilge-kulup.desktop"
+    printf '[Desktop Entry]\nType=Application\nName=%s\nComment=Türk yapay zekâ modelleriyle sohbet ve çeviri\nExec="%s"\nIcon=%s\nTerminal=false\nCategories=Development;\n' "$AD" "$KOMUT" "$K/simge.svg" > "$MENU/kosum.desktop"; chmod 644 "$MENU/kosum.desktop"
     echo "Kuruldu. Menüden \"$AD\" ile ya da terminalde $KOMUT ile aç."
-    if [ "$(id -u)" != 0 ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && [ "${KULUP_ACMA:-}" != yok ]; then nohup setsid "$KOMUT" >/dev/null 2>&1 < /dev/null & fi
+    if [ "$(id -u)" != 0 ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && [ "${KOSUM_ACMA:-}" != yok ]; then nohup setsid "$KOMUT" >/dev/null 2>&1 < /dev/null & fi
   fi
 }
 kur "$@"

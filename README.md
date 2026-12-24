@@ -1,27 +1,27 @@
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset=".github/gorsel/afis.png">
-    <img src=".github/gorsel/afis.gif" width="1280" alt="Kampüs Ekranı. 42 İstanbul Yapay Zekâ Kulübü. Türkçe yapay zekâ ile sohbet ve çeviri. Windows, Mac ve Linux.">
+    <img src=".github/gorsel/afis.gif" width="1280" alt="Koşum. Türk yapay zekâ modellerini çalıştıran açık kaynak araç. 42 İstanbul Yapay Zekâ Kulübü.">
   </picture>
 </p>
 
-42 İstanbul öğrencileri için ücretsiz yapay zekâ ekranı. TÜBİTAK BİLGEM'in Bilge modelleriyle çalışır, 42 hesabınla girersin.
+**Koşum**, Türk yapay zekâ modelleriyle sohbet etmeni ve çeviri yapmanı sağlayan bir araç (İngilizcesi *harness*). İlk olarak TÜBİTAK BİLGEM'in Bilge modelleriyle çalışıyor. 42 İstanbul öğrencilerine ücretsiz, 42 hesabınla girersin.
 
 ## Kurulum
 
 **Windows** (PowerShell)
 
 ```powershell
-irm https://github.com/kaahndemir/kampus-yz/releases/latest/download/kur.ps1 | iex
+irm https://github.com/kaahndemir/kosum/releases/latest/download/kur.ps1 | iex
 ```
 
 **Mac ve Linux** (Terminal)
 
 ```bash
-curl -fsSL https://github.com/kaahndemir/kampus-yz/releases/latest/download/kur.sh | bash
+curl -fsSL https://github.com/kaahndemir/kosum/releases/latest/download/kur.sh | bash
 ```
 
-Kurulum bitince ekran açılır. Sonraki açılışlarda menüden **42 Yapay Zekâ Kulübü**'nü seç. Yönetici izni gerekmez, 200 MB kadar yer kaplar.
+Kurulum bitince Koşum açılır. Sonraki açılışlarda menüden **Koşum**'u seç. Yönetici izni gerekmez, 200 MB kadar yer kaplar.
 
 ## Neler yapar?
 
@@ -35,8 +35,8 @@ Cevaplar yanlış olabilir. Bilge-9B küçük bir model, uzun kod işlerinde zor
 ## Bilmen gerekenler
 
 - Yalnız ana kampüsü 42 İstanbul olan hesaplar girebilir. 42 profilinden yalnız kullanıcı adın ve kampüsün kullanılır.
-- Soruların cevaplanmak için kulübün model sunucusuna gider, orada saklanmaz. Sohbet geçmişin kendi bilgisayarında, `.bilge` klasöründe kalır.
-- Ekran yalnız kendi bilgisayarından açılır. Aynı bilgisayarda başka bir hesapla oturum açan biri ona ulaşamaz.
+- Soruların cevaplanmak için kulübün model sunucusuna gider, orada saklanmaz. Sohbet geçmişin kendi bilgisayarında, `.kosum` klasöründe kalır.
+- Koşum yalnız kendi bilgisayarından açılır. Aynı bilgisayarda başka bir hesapla oturum açan biri ona ulaşamaz.
 - Komut çalıştırmadan önce sana sorar. Dosya yazarken sormaz.
 - Model sunucusu kulübün imkânlarıyla açık. Kapalı olduğu saatlerde cevap gelmez.
 
@@ -46,12 +46,12 @@ Güncellemek için kurulum satırını yeniden çalıştır. Kaldırınca sohbet
 
 ```powershell
 # Windows
-$env:KULUP='kaldir'; irm https://github.com/kaahndemir/kampus-yz/releases/latest/download/kur.ps1 | iex
+$env:KOSUM='kaldir'; irm https://github.com/kaahndemir/kosum/releases/latest/download/kur.ps1 | iex
 ```
 
 ```bash
 # Mac ve Linux
-curl -fsSL https://github.com/kaahndemir/kampus-yz/releases/latest/download/kur.sh | bash -s kaldir
+curl -fsSL https://github.com/kaahndemir/kosum/releases/latest/download/kur.sh | bash -s kaldir
 ```
 
 <details>
@@ -60,22 +60,22 @@ curl -fsSL https://github.com/kaahndemir/kampus-yz/releases/latest/download/kur.
 Bir kez `sudo` ile kurulur, bilgisayarı kullanan herkesin menüsüne gelir. Her öğrenci kendi hesabıyla açar, kimse diğerinin ekranını göremez.
 
 ```bash
-curl -fsSL https://github.com/kaahndemir/kampus-yz/releases/latest/download/kur.sh | sudo bash
+curl -fsSL https://github.com/kaahndemir/kosum/releases/latest/download/kur.sh | sudo bash
 ```
 
 Kaldırmak için aynı satırın sonunu `| sudo bash -s kaldir` yap.
 
-Kurarken `github.com` ve `registry.npmjs.org`, kullanırken `yz.derlem.org` ve `intra.42.fr` açık olmalı. Program `/opt/bilge` klasörüne gider. Arka planda sürekli çalışan bir hizmet kurmaz.
+Kurarken `github.com` ve `registry.npmjs.org`, kullanırken `yz.derlem.org` ve `intra.42.fr` açık olmalı. Program `/opt/kosum` klasörüne gider. Arka planda sürekli çalışan bir hizmet kurmaz.
 
 </details>
 
 <details>
 <summary><b>Bir şey çalışmazsa</b></summary>
 
-- **Tarayıcı açılmadı:** Ev klasöründeki `kulup-ekrani.html` dosyasını aç.
-- **Ekran açık, cevap yok:** [Sunucunun durumuna](https://yz.derlem.org/saglik) bak. Sayfa açılmıyorsa sunucu kapalıdır.
+- **Tarayıcı açılmadı:** Ev klasöründeki `kosum.html` dosyasını aç.
+- **Koşum açık, cevap yok:** [Sunucunun durumuna](https://yz.derlem.org/saglik) bak. Sayfa açılmıyorsa sunucu kapalıdır.
 - **"Ana kampüsün 42 İstanbul görünmüyor" yazıyor:** Intra profilindeki kampüsü kontrol et.
-- **Başka bir şey:** [Sorun bildir](https://github.com/kaahndemir/kampus-yz/issues/new/choose).
+- **Başka bir şey:** [Sorun bildir](https://github.com/kaahndemir/kosum/issues/new/choose).
 
 </details>
 

@@ -1,4 +1,5 @@
-42 İstanbul Yapay Zekâ Kulübü: kampüs ekranı
+Koşum · 42 İstanbul Yapay Zekâ Kulübü
+Türk yapay zekâ modelleriyle sohbet ve çeviri.
 
 Zip'i aç, terminalde bu klasöre gir.
 
@@ -8,12 +9,12 @@ Kendi bilgisayarına kurmak için (Linux ve Mac):
 Bilgisayarın bütün kullanıcıları için (Linux):
   sudo bash kur.sh
 
-Menüden "42 Yapay Zekâ Kulübü"nü aç. Tarayıcıda açılır, 42 İstanbul hesabınla girersin.
+Menüden "Koşum"u aç. Tarayıcıda açılır, 42 İstanbul hesabınla girersin.
 
 Bilmen gerekenler
 - Yaklaşık 200 MB yer kaplar, kurarken 60 MB indirir.
 - Kurarken registry.npmjs.org, kullanırken yz.derlem.org ve intra.42.fr adreslerine erişmesi gerekir.
-- Sohbetlerin kendi ~/.bilge klasöründe durur. Sunucuda saklanmaz.
+- Sohbetlerin kendi ~/.kosum klasöründe durur. Sunucuda saklanmaz.
 - Yalnız sen açınca çalışır. Bir komut çalıştırmadan önce sana sorar, dosya yazarken sormaz.
 
 Kaldırmak için kurduğun komutun sonuna "kaldir" ekle:

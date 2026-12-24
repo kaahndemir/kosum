@@ -3,9 +3,9 @@ $ErrorActionPreference = 'Stop'; if ($env:CI -ne 'true') { throw 'Yalniz CI' }
 $Ad = [regex]::Unescape('\u015eeyma I\u015f\u0131k'); $Repo = (Resolve-Path "$PSScriptRoot\..").Path; $Node = (Get-Command node).Source
 $Sifre = ConvertTo-SecureString ('Aa1!' + [guid]::NewGuid().ToString('N')) -AsPlainText -Force
 New-LocalUser -Name $Ad -Password $Sifre | Out-Null; Add-LocalGroupMember -SID S-1-5-32-545 -Member $Ad
-$Is = 'C:\kulup-sinav'; New-Item -ItemType Directory -Force $Is | Out-Null; Copy-Item "$Repo\cikti", "$Repo\deneme", "$Repo\sunucu" $Is -Recurse; icacls $Is /grant '*S-1-5-32-545:(OI)(CI)M' /T /Q | Out-Null
+$Is = 'C:\kosum-sinav'; New-Item -ItemType Directory -Force $Is | Out-Null; Copy-Item "$Repo\cikti", "$Repo\deneme", "$Repo\sunucu" $Is -Recurse; icacls $Is /grant '*S-1-5-32-545:(OI)(CI)M' /T /Q | Out-Null
 @"
-`$env:CI = 'true'; `$env:KULUP_ACMA = 'yok'; `$env:KAMPUS_PAKET = '$Is\cikti\yapay-zeka-kulubu.tar.gz'
+`$env:CI = 'true'; `$env:KOSUM_ACMA = 'yok'; `$env:KOSUM_PAKET = '$Is\cikti\kosum.tar.gz'
 Write-Output `$env:USERPROFILE
 Get-Content -Raw $Is\cikti\kur.ps1 | iex
 & '$Node' $Is\deneme\kurulum.mjs; Set-Content $Is\kod.txt `$LASTEXITCODE

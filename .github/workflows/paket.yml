@@ -60,8 +60,8 @@ jobs:
         if: runner.os != 'Windows'
         run: cat cikti/kur.sh | bash
         env: &kurulum
-          KULUP_ACMA: 'yok'
-          KAMPUS_PAKET: ${{ github.workspace }}/cikti/yapay-zeka-kulubu.tar.gz
+          KOSUM_ACMA: 'yok'
+          KOSUM_PAKET: ${{ github.workspace }}/cikti/kosum.tar.gz
       - name: Tek satırla kur (Windows)
         if: runner.os == 'Windows'
         shell: powershell
@@ -84,15 +84,15 @@ jobs:
         run: |
           bash < cikti/kur.sh
           bash cikti/kur.sh kaldir
-          test ! -e ~/.bilge/program && test ! -e ~/.local/bin/bilge && test -d ~/.bilge/ev
+          test ! -e ~/.kosum/program && test ! -e ~/.local/bin/kosum && test -d ~/.kosum/ev
         env: *kurulum
       - name: Üstüne yeniden kur, sonra kaldır (Windows)
         if: runner.os == 'Windows'
         shell: powershell
         run: |
           Get-Content -Raw cikti/kur.ps1 | iex
-          $env:KULUP = 'kaldir'; Get-Content -Raw cikti/kur.ps1 | iex
-          if ((Test-Path ~/.bilge/program) -or -not (Test-Path ~/.bilge/ev)) { exit 1 }
+          $env:KOSUM = 'kaldir'; Get-Content -Raw cikti/kur.ps1 | iex
+          if ((Test-Path ~/.kosum/program) -or -not (Test-Path ~/.kosum/ev)) { exit 1 }
         env: *kurulum
 
   turkce-ad:
@@ -154,7 +154,7 @@ jobs:
       matrix:
         makine: [windows-2025, macos-15, ubuntu-24.04]
     env:
-      KULUP_ACMA: 'yok'
+      KOSUM_ACMA: 'yok'
     steps:
       - if: runner.os != 'Windows'
         run: curl -fsSL https://github.com/${{ github.repository }}/releases/latest/download/kur.sh | bash
