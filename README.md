@@ -21,7 +21,7 @@ irm https://github.com/kaahndemir/kosum/releases/latest/download/kur.ps1 | iex
 curl -fsSL https://github.com/kaahndemir/kosum/releases/latest/download/kur.sh | bash
 ```
 
-Kurulum bitince Koşum açılır. Sonraki açılışlarda menüden **Koşum**'u seç. Yönetici izni gerekmez, 200 MB kadar yer kaplar.
+Kurulum bitince Koşum açılır. Sonraki açılışlarda menüden **Koşum**'u seç. Yönetici izni gerekmez, başına `sudo` ekleme. 200 MB kadar yer kaplar.
 
 ## Neler yapar?
 
@@ -55,7 +55,9 @@ curl -fsSL https://github.com/kaahndemir/kosum/releases/latest/download/kur.sh |
 ```
 
 <details>
-<summary><b>Ortak bilgisayara kurmak (Linux)</b></summary>
+<summary><b>Yönetici olarak bütün kullanıcılara kurmak (Linux)</b></summary>
+
+Bu bölüm bilgisayarı yöneten kişi içindir. Öğrenci hesabıyla kuruyorsan yukarıdaki satır yeter.
 
 Bir kez `sudo` ile kurulur, bilgisayarı kullanan herkesin menüsüne gelir. Her öğrenci kendi hesabıyla açar, kimse diğerinin ekranını göremez.
 
@@ -72,6 +74,7 @@ Kurarken `github.com` ve `registry.npmjs.org`, kullanırken `yz.derlem.org` ve `
 <details>
 <summary><b>Bir şey çalışmazsa</b></summary>
 
+- **"Authentication required" ve "login keyring" yazan bir pencere çıktı:** Bunu Koşum değil, tarayıcın soruyor. Hesap parolan değiştiği için Ubuntu eski parola kasanı açamıyor. **Cancel**'a bas ve devam et, pencere birkaç kez çıkabilir. Yönetici parolası gerekmez.
 - **Tarayıcı açılmadı:** Ev klasöründeki `kosum.html` dosyasını aç.
 - **Koşum açık, cevap yok:** [Sunucunun durumuna](https://yz.derlem.org/saglik) bak. Sayfa açılmıyorsa sunucu kapalıdır.
 - **"Ana kampüsün 42 İstanbul görünmüyor" yazıyor:** Intra profilindeki kampüsü kontrol et.
