@@ -182,6 +182,9 @@ function baskaDisk(gitti) {
   if (MAC) bak("uygulama açıcısı da çalıştırmıyor", yokla().status === 1);
   fs.chmodSync(D, 0o700);
 
+  const bag = path.join(T, "disk-bag"); fs.symlinkSync(DISK, bag);
+  const b = kur({ KOSUM_KLASOR: bag }), bs = komut("surum"); bak("aynı disk başka yazımla verilince program duruyor", b.status === 0 && kuruluMu() && bs.status === 0, b.stdout + b.stderr + bs.stderr);
+
   const e = kur(); bak("güncelleme aynı diskte kalıyor", e.status === 0 && fs.lstatSync(K).isSymbolicLink() && !/indiriliyor/.test(e.stdout), e.stdout + e.stderr);
   const f = kur({}, "kaldir"); bak("başka diskteki kopya da silindi", f.status === 0 && gitti() && !var_(D) && !var_(BASLAT), f.stdout + f.stderr);
 

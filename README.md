@@ -35,6 +35,8 @@ Ev klasöründe yer yetmezse programı başka diske kurabilirsin:
 curl -fsSL https://github.com/kaahndemir/kosum/releases/latest/download/kur.sh | KOSUM_KLASOR=/goinfre/$USER bash
 ```
 
+Mac'te uygulamanın kendisi (yaklaşık 250 MB) yine ev klasöründe durur.
+
 ## Neler yapar?
 
 | Sohbet | Çeviri |

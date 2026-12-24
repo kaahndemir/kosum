@@ -75,6 +75,9 @@ kur(){
   fi
 
   if [ "${1:-}" = kaldir ]; then
+    if [ "$ERISIM" = 1 ] && [ ! -e "$KOK" ] && [ ! -L "$KOK" ] && [ -d /opt/kosum ]; then
+      dur "Bu bilgisayardaki Koşum'u yönetici kurmuş, yalnız o kaldırabilir."
+    fi
     eski_kapat "$KOK" "$KOMUT"; uygulama_kapat "$SISTEM" "$KOK" "$UYG"
     if [ -L "$KOK" ]; then
       HEDEF=$(readlink "$KOK"); eski_sil "$HEDEF"; rm -f "$KOK"
@@ -126,7 +129,14 @@ kur(){
 
   # Yer denetimi
   local GEREK=20 BOS YER="$D"
-  if [ "$ELK" = indir ]; then GEREK=$((GEREK + 280)); fi
+  if [ "$ELK" = indir ]; then
+    if [ "$SISTEM" = Darwin ]; then
+      # Mac'te uygulamanın kendisi, program başka diske kurulsa da ev klasöründe durur.
+      BOS=$(df -Pk "$HOME" | awk 'NR==2{print int($4/1024)}')
+      if [ -n "$BOS" ] && [ "$BOS" -lt 300 ]; then dur "Yer yetmiyor: ev klasöründe yaklaşık 300 MB gerekiyor, $BOS MB boş."; fi
+    fi
+    GEREK=$((GEREK + 280))
+  fi
   if [ "$OCK" = indir ]; then GEREK=$((GEREK + 260)); fi
   while [ ! -d "$YER" ]; do YER=$(dirname "$YER"); done
   BOS=$(df -Pk "$YER" | awk 'NR==2{print int($4/1024)}')
@@ -200,6 +210,8 @@ kur(){
   # v0.2 açıksa kapatılır; kapatan komut eski dosyalar yerindeyken çalışır.
   eski_kapat "$KOK" "$KOMUT"
   if [ "$ERISIM" = 1 ]; then eski_kapat /opt/kosum /usr/local/bin/kosum; fi
+  # Elle kurulumda açık pencere kapatılır, yoksa eski sürüm çalışmayı sürdürür. Uygulama kendini güncellerken (KOSUM_ACMA=yok) açık kalır.
+  if [ "$ERISIM" = 1 ] && [ "${KOSUM_ACMA:-}" != yok ]; then uygulama_kapat "$SISTEM" "$KOK" "$UYG"; fi
 
   if [ "$OCK" != var ]; then yerine "$D" opencode; fi
   if [ "$SISTEM" = Darwin ]; then
@@ -221,7 +233,8 @@ kur(){
     mkdir -p "$(dirname "$KOK")"
     if [ -L "$KOK" ]; then
       HEDEF=$(readlink "$KOK")
-      if [ "$HEDEF" != "$D" ]; then eski_sil "$HEDEF"; fi
+      # Aynı klasör başka yazımla verilmiş olabilir; az önce kurulan silinmesin.
+      if ! [ "$HEDEF" -ef "$D" ]; then eski_sil "$HEDEF"; fi
     fi
     rm -rf "$KOK"; ln -s "$D" "$KOK"
   fi
@@ -266,9 +279,13 @@ eski_kapat(){
 }
 # Kaldırırken kendi açık pencereni kapatır. Terminal komutu (komut.mjs) bu kalıba uymaz, o yaşamalı.
 uygulama_kapat(){
-  local d
-  if [ "$1" = Darwin ]; then pkill -u "$(id -u)" -f "^$3/Contents/MacOS/Kosum\$" 2>/dev/null || true
-  elif d=$(cd "$2" 2>/dev/null && pwd -P); then pkill -u "$(id -u)" -f "electron .*$d/uygulama( |\$)" 2>/dev/null || true; fi
+  local d kalip
+  if [ "$1" = Darwin ]; then kalip="^$3/Contents/MacOS/Kosum\$"
+  elif d=$(cd "$2" 2>/dev/null && pwd -P); then kalip="electron .*$d/uygulama( |\$)"
+  else return 0; fi
+  pkill -u "$(id -u)" -f "$kalip" 2>/dev/null || return 0
+  # Kapanması beklenir: yeni pencere eskisi dururken açılmaz.
+  for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do pgrep -u "$(id -u)" -f "$kalip" >/dev/null 2>&1 || return 0; sleep 0.5; done
 }
 # Resmî Electron.app'i Koşum.app yapar. Apple hesabı gerekmez: yerel imza yeter, indirilen dosyada karantina işareti olmaz.
 mac_hazirla(){
