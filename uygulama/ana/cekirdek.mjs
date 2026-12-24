@@ -264,7 +264,8 @@ export function cekirdekKur({ kabuk, yay }) {
       }
       return;
     }
-    if (tur === "session.idle") return turBitti(o);
+    // Aynı bitişin ikinci bildirimi. Geç gelirse bu arada başlayan yeni turu bitirir ve sorulan izni reddederdi.
+    if (tur === "session.idle") return;
     if (tur === "session.error") {
       const e = p.error || {};
       if (e.name === "MessageAbortedError") return;
