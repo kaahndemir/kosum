@@ -50,7 +50,9 @@ function surecler() {
   return calistir("ps", ["-axww", "-o", "pid=,command="]).stdout.split("\n").map((s) => /^\s*(\d+)\s+(.*)$/.exec(s)).filter((m) => m && kokler.some((k) => m[2].includes(k))).map((m) => ({ pid: +m[1], satir: m[2] })).filter((p) => p.pid !== process.pid);
 }
 const pencereler = () => surecler().filter((p) => /[\\/](electron|electron\.exe|Kosum)("|\s|$)/.test(p.satir) && !p.satir.includes("--type=") && !p.satir.includes("komut.mjs") && !p.satir.includes("--kosum-yokla"));
-const kapat = (p, zorla) => { if (WIN) calistir("taskkill", ["/PID", String(p), "/T", ...(zorla ? ["/F"] : [])]); else try { process.kill(p, zorla ? "SIGKILL" : "SIGTERM"); } catch {} };
+// Windows'ta zorlamadan kapatmak pencereye "kapan" demektir. /T olursa penceresiz alt süreçler yüzünden
+// taskkill ana sürece hiç dokunmuyor.
+const kapat = (p, zorla) => { if (WIN) calistir("taskkill", ["/PID", String(p), ...(zorla ? ["/T", "/F"] : [])]); else try { process.kill(p, zorla ? "SIGKILL" : "SIGTERM"); } catch {} };
 
 // Kullanıcının tıkladığı kısayolun kendisi açılır.
 function menudenAc(ortam) {
@@ -89,8 +91,9 @@ async function tam() {
   if (WIN) {
     bak("kosum.cmd kurulu Electron klasörünü gösteriyor", oku(KOMUT).includes("electron-" + ELEKTRON_SURUM + "\\electron.exe") && oku(path.join(K, "electron-surum")).trim() === ELEKTRON_SURUM, oku(KOMUT));
     // Gerçek takma ad listesiyle: kur.ps1'de takma adın altında kalan işlev olmasın.
-    const r = calistir("powershell", ["-NoProfile", "-Command", "Get-Alias -Name ($env:ADLAR -split ',') -ErrorAction SilentlyContinue | ForEach-Object { $_.Name }"], { env: { ADLAR: islevler().join() } });
-    bak("kur.ps1 işlev adları takma adlarla çakışmıyor", r.status === 0 && !r.stdout.trim(), r.stdout + r.stderr);
+    // "ac" bilerek listede: denetimin takma adı gerçekten yakaladığı da görülür.
+    const r = calistir("powershell", ["-NoProfile", "-Command", "Get-Alias -Name ($env:ADLAR -split ',') -ErrorAction SilentlyContinue | ForEach-Object { $_.Name }; 'BITTI'"], { env: { ADLAR: ["ac", ...islevler()].join() } });
+    bak("kur.ps1 işlev adları takma adlarla çakışmıyor", r.stdout.trim().split(/\s+/).join() === "ac,BITTI", `${r.status} ${r.stdout}${r.stderr}`);
   }
   bak("motor sürümü kayıtlı", oku(path.join(K, "opencode-surum")).trim() === "1.19.6");
   if (MAC) {
@@ -110,7 +113,7 @@ async function tam() {
     bak("uygulama sürümü kurulanla aynı", String(h.surum).replace(/^v/, "") === surum().slice(1), JSON.stringify(h));
     if (process.env.BEKLENEN_KORUMASIZ) bak("koruma (sandbox) durumu beklenen gibi: " + JSON.stringify(h.korumasiz), h.korumasiz === (process.env.BEKLENEN_KORUMASIZ === "1"));
     const PNG = path.join(T, "ekran.png"), png = await olana(() => fs.statSync(PNG).size > 5000, 10);
-    bak("ekran görüntüsü alındı", png);
+    bak("ekran görüntüsü alındı", png, `boyut ${fs.statSync(PNG, { throwIfNoEntry: false })?.size}\n` + oku(path.join(V, "kayit/ana.log")) + oku(path.join(T, "ekran.log")));
     if (png && process.env.GORUNTU) { fs.mkdirSync(process.env.GORUNTU, { recursive: true }); fs.copyFileSync(PNG, path.join(process.env.GORUNTU, process.platform + "-acilis.png")); }
     const once = pencereler().map((p) => p.pid);
     menudenAc({}); await bekle(5000);
