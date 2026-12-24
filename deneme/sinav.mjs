@@ -12,6 +12,8 @@ for (let i = 0; i < 50; i++) { try { await g(K + "/giris"); await g(S + "/"); aw
 const giris = async (degis = (x) => x, ek = "") => { const a = yer(await g(K + "/giris/basla")), b = await g(a), ck = b.headers.get("set-cookie").split(";")[0], d = yer(await g(yer(b) + ek)); const e = await g(degis(d), { headers: { cookie: ck } }); return { a, ck, d, e }; };
 const chat = (j, o = {}) => g(S + "/v1/chat/completions", { method: "POST", headers: { authorization: "Bearer " + j, "content-type": "application/json" }, body: JSON.stringify({ messages: [{ role: "user", content: "a" }], max_tokens: 99999, stream: true }), ...o });
 try {
+  // Araçtaki "tools" alanı izin kuralını ezip komutları sormadan çalıştırıyordu; geri gelmesin.
+  const oc = JSON.parse(fs.readFileSync(Y + "/paket/opencode.json", "utf8")).agent.sohbet; bak("komut çalıştırmak izin ister", !oc.tools && oc.permission.bash === "ask" && Object.keys(oc.permission)[0] === "*" && oc.permission["*"] === "deny");
   bak("girişsiz sayfa giriş ekranına gider", yer(await g(K + "/", { headers: H })) === "/giris");
   bak("girişsiz çeviri kapalı", (await g(K + "/ceviri/yap", { method: "POST", body: "{}" })).status === 401);
   bak("girişsiz model kapalı", (await g(K + "/model/v1/chat/completions", { method: "POST", body: "{}", headers: { authorization: "Bearer " + MS } })).status === 401);
