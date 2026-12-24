@@ -151,10 +151,10 @@ const EKRANLAR = {
   guncelleme: async () => { await yukle(); await ac("s1"); await js("sahte.durum({guncelleme:{surum:'v0.4.0',durum:'var'}})"); },
   ayarlar: async () => { await yukle(); await tik('[aria-label="Ayarlar"]'); },
   "ayarlar-alt": async () => { await yukle(); await tik('[aria-label="Ayarlar"]'); await js("(()=>{const a=document.querySelector('.ayarlar'); const h=[...a.querySelectorAll('h2')].find(x=>x.textContent==='Hakkında'); a.scrollTop = h.offsetTop - a.offsetTop - 12})()"); },
-  ceviri: async () => { await yukle(); await tik("#sekme-ceviri"); await yaz("Kulübümüz her pazar kampüste buluşuyor. Herkes o hafta yaptığı projeyi üç dakikada anlatıyor."); await tikYazi("Çevir"); await ceviriCevapla("Our club meets every Sunday on campus. Everyone presents the project they built that week in three minutes.", true); },
+  ceviri: async () => { await yukle(); await tik("#sekme-ceviri"); await yaz("Kulübümüz her pazar kampüste buluşuyor. Herkes o hafta yaptığı projeyi üç dakikada anlatıyor."); await tikYazi("Bilge ile çevir"); await ceviriCevapla("Our club meets every Sunday on campus. Everyone presents the project they built that week in three minutes.", true); },
   "ceviri-bos": async () => { await yukle(); await tik("#sekme-ceviri"); },
-  "ceviri-akis": async () => { await yukle(); await tik("#sekme-ceviri"); await yaz("Kulübümüz her pazar kampüste buluşuyor."); await tikYazi("Çevir"); await ceviriCevapla("Our club meets every", false); },
-  "ceviri-hata": async () => { await yukle(); await js("sahte.hatalar['ceviri.yap']={tur:'sunucu',mesaj:'',yenidenDenenir:true}"); await tik("#sekme-ceviri"); await yaz("Merhaba dünya"); await tikYazi("Çevir"); },
+  "ceviri-akis": async () => { await yukle(); await tik("#sekme-ceviri"); await yaz("Kulübümüz her pazar kampüste buluşuyor."); await tikYazi("Bilge ile çevir"); await ceviriCevapla("Our club meets every", false); },
+  "ceviri-hata": async () => { await yukle(); await js("sahte.hatalar['ceviri.yap']={tur:'sunucu',mesaj:'',yenidenDenenir:true}"); await tik("#sekme-ceviri"); await yaz("Merhaba dünya"); await tikYazi("Bilge ile çevir"); },
   "kenar-kapali": async () => { await yukle(); await ac("s1"); await tik('[aria-label="Kenar çubuğu"]'); },
 };
 // Sahte köprü çeviri numarasını sayaçtan verir; olayı bütün olası numaralara göndermek yerine son numarayı yakalar.
@@ -393,7 +393,7 @@ const AKISLAR = {
     await tus("2", MOD);
     await yaz("Birinci cümle. İkinci cümle.");
     for (const durdur of [false, true]) {
-      await tikYazi("Çevir");
+      await tikYazi("Bilge ile çevir");
       await ceviriCevapla("First sent", false);
       if (durdur) await tikYazi("Durdur");
       await tik(".yon");
@@ -564,7 +564,7 @@ const AKISLAR = {
     await tik(".yon");
     bekle((await metin(".dil.d1")) === "İngilizce" && (await calistir("document.getElementById('kaynak').value")) === "Merhaba dünya", "yön değişmedi ya da yarım çeviri taşındı");
     // Biten çeviri yön değişince kaynağa geçer.
-    await tikYazi("Çevir");
+    await tikYazi("Bilge ile çevir");
     await ceviriCevapla("Selam", true);
     await tik(".yon");
     bekle((await calistir("document.getElementById('kaynak').value")) === "Selam", "biten çeviri taşınmadı");

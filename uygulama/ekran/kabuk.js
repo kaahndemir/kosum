@@ -1,6 +1,7 @@
 // Üst çubuk (marka, Sohbet/Çeviri, profil), şeritler ve ana alanın başlığı.
 import { h, doldur, odakKoru } from "./dom.js";
-import { ikon, merakli } from "./ikon.js";
+import { ikon } from "./ikon.js";
+import { logo } from "./atif.js";
 import { S, cagir, basarisiz, ciz, cizen, sohbetBul } from "./durum.js";
 import { gorunumSec, cikis, klasorSec } from "./eylem.js";
 import { menuAc } from "./menu.js";
@@ -29,7 +30,7 @@ export function ustKur() {
   sag = h("div", { class: "ust-sag" });
   cizen("ust", ustCiz);
   return h("header", { class: "ust" },
-    h("div", { class: "ust-sol" }, kenarDugmesi, h("div", { class: "marka" }, merakli(), h("div", null, h("b", null, "Koşum"), h("span", null, "42 İstanbul Yapay Zekâ Kulübü")))),
+    h("div", { class: "ust-sol" }, kenarDugmesi, logo()),
     sekmeler, sag);
 }
 

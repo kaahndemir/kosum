@@ -16,6 +16,7 @@
 .kutu footer{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 14px;font-size:12px;color:var(--text-3)}
 .kutu footer .sp{flex:1}
 .ceviri-not{max-width:960px;margin:10px auto 0;font-size:12px;color:var(--text-3)}
+.ceviri-not b{font-size:13px;font-weight:600;color:var(--text)}
 @container (max-width:619px){
   .ceviri{padding:10px 16px}
   .ceviri .izgara{grid-template-columns:minmax(0,1fr);grid-template-rows:none;row-gap:6px}
@@ -44,6 +45,7 @@
 .radyo button[aria-checked="true"]{background:var(--bg);color:var(--text);font-weight:600;box-shadow:0 0 0 1px var(--line-strong)}
 
 .atif{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--text-2)}
+.atif p,.basla .atif p{flex-basis:100%;margin:0;font-size:13px;color:var(--text-2)}
 .atif img{width:112px;height:auto;display:block}
 .atif img.koyu{border-radius:6px}
 .atif img.koyu,:root[data-tema="koyu"] .atif img.acik{display:none}
@@ -54,6 +56,10 @@
 .basla{height:100%;overflow:auto;display:flex;flex-direction:column;padding:20px 24px 16px}
 .basla .ic{margin:auto;width:100%;max-width:460px;text-align:center;padding:12px 0}
 .basla svg.merakli{width:112px;height:112px;display:block;margin:0 auto 8px}
+.marka.buyuk{justify-content:center;gap:16px;margin:0 0 28px;text-align:left}
+.basla .marka.buyuk svg.merakli{width:104px;height:104px;margin:0}
+.marka.buyuk .kosum-yazi{width:168px;height:56px}
+.marka.buyuk span{margin-top:2px;font-size:12px;font-weight:600;color:var(--text)}
 .basla h1{font-size:32px;line-height:1.15;letter-spacing:-.02em;margin:0 0 12px}
 .basla h1:focus{outline:0}
 .basla p{font-size:15px;line-height:1.6;color:var(--text-2);margin:0 0 20px;text-wrap:pretty}
@@ -61,7 +67,7 @@
 .basla .ikinci{margin-top:12px;font-size:13px;color:var(--text-2)}
 .basla small{display:block;margin-top:16px;font-size:12px;color:var(--text-3)}
 .basla .hata{border:1px solid var(--danger);border-radius:var(--r-m);padding:10px 12px;color:var(--text);font-size:14px;margin-bottom:16px}
-.basla>.atif{flex:none;padding-top:8px}
+.basla>.atif{flex:none;padding-top:8px;text-align:center}
 .ilerleme{display:flex;justify-content:center;align-items:center;gap:6px;flex:none;font-size:12px;color:var(--text-3)}
 .ilerleme i{width:28px;height:3px;background:var(--raised);border-radius:2px}
 .ilerleme i.dolu{background:var(--accent)}
@@ -77,6 +83,9 @@
   .basla{padding:12px 24px 10px}
   .basla .ic{padding:4px 0}
   .basla svg.merakli{width:64px;height:64px;margin-bottom:4px}
+  .marka.buyuk{margin-bottom:10px}
+  .basla .marka.buyuk svg.merakli{width:64px;height:64px}
+  .marka.buyuk .kosum-yazi{width:84px;height:28px}
   .basla h1{font-size:26px;margin-bottom:8px}
   .basla p{margin-bottom:12px}
   .basla small{margin-top:10px}

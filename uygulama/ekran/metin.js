@@ -12,11 +12,12 @@ export const MODEL = "Bilge-9B tabanlı";
 export const NOT = "Bilge yanlış cevap verebilir. Kişisel bilgi yazma.";
 export const EV_UYARISI = "Ev klasörün seçili. Bilge bütün dosyalarına erişebilir.";
 
+// Bilge'yle beşer onar kez denenip seçildi. Değiştirirken yenisini de öyle dene: bilmediği işte uyduruyor.
 export const ORNEKLER = [
-  ["sohbet", "C dilinde pointer nedir? Kısa bir örnekle anlat."],
-  ["dosya", "ft_strlen fonksiyonunu yaz ve dosyaya kaydet."],
-  ["komut", "Bu klasördeki C dosyalarını derle, hataları açıkla."],
-  ["ara", "Makefile'ım her seferinde baştan derliyor. Neden?"],
+  ["sohbet", "42 İstanbul nasıl bir okul?"],
+  ["sohbet", "Bilge nedir, kim geliştirdi?"],
+  ["sohbet", "git add ile git commit arasındaki fark nedir?"],
+  ["komut", "merhaba.c dosyasına ekrana Merhaba 42 yazan bir program yaz, derle ve çalıştır."],
 ];
 
 export const GIRIS_HATASI = {

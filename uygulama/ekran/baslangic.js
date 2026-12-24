@@ -3,7 +3,7 @@ import { h, doldur, odakKoru } from "./dom.js";
 import { ikon, merakli } from "./ikon.js";
 import { S, cagir, basarisiz, ciz, cizen } from "./durum.js";
 import { girisBasla, girisIptal, klasorSec } from "./eylem.js";
-import { atif } from "./atif.js";
+import { atif, logo } from "./atif.js";
 import { GIRIS_METNI, EV_UYARISI } from "./metin.js";
 
 let kok, sonEkran;
@@ -68,7 +68,7 @@ function baslangicCiz() {
   const adim = S.adim === "karsilama" ? 1 : S.adim === "hazir" ? 3 : 2;
   odakKoru(kok, () => doldur(kok,
     h("div", { class: "ilerleme", role: "img", "aria-label": `Adım ${adim} / 3` }, [1, 2, 3].map((n) => h("i", { class: n <= adim ? "dolu" : "" })), h("span", { class: "num" }, `${adim} / 3`)),
-    h("div", { class: "ic" }, merakli(), ic),
+    h("div", { class: "ic" }, S.adim === "karsilama" ? logo("buyuk") : merakli(), ic),
     S.adim === "karsilama" && atif()));
   if (ekran !== sonEkran) {
     sonEkran = ekran;

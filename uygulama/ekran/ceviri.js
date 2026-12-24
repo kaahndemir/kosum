@@ -17,7 +17,7 @@ export function ceviriKur() {
     oninput: () => { C.hata = null; C.tamam = false; ceviriCiz(); },
     onkeydown: (e) => { if (e.key === "Enter" && (MAC ? e.metaKey : e.ctrlKey)) { e.preventDefault(); cevir(); } } });
   say = h("span", { class: "num" });
-  cevirDugmesi = h("button", { class: "btn pri", type: "button", title: kisayol("Enter"), onclick: cevir }, "Çevir");
+  cevirDugmesi = h("button", { class: "btn pri", type: "button", title: kisayol("Enter"), onclick: cevir }, "Bilge ile çevir");
   durdurDugmesi = h("button", { class: "btn", type: "button", onclick: ceviriDurdur }, ikon("dur"), "Durdur");
   cikti = h("output", { "aria-labelledby": "hedef-ad", "aria-live": "off", tabIndex: 0 });
   kopyaYazi = h("span", null, "Kopyala");
@@ -36,7 +36,7 @@ export function ceviriKur() {
         h("button", { class: "yon", type: "button", "aria-label": "Çeviri yönünü değiştir", title: "Yönü değiştir", onclick: yonDegistir }, ikon("degistir")),
         hedefAd,
         h("div", { class: "kutu sonuc k2" }, cikti, h("footer", null, h("span", { class: "sp" }), kopyala))),
-      h("p", { class: "ceviri-not" }, "Çeviri modeli: Bilge-gemma3-27B-translate. Yanlış çevirebilir, kişisel bilgi yazma. Resmî çeviri yerine geçmez.")));
+      h("p", { class: "ceviri-not" }, "Çeviri modeli: ", h("b", null, "Bilge-gemma3-27B-translate"), ", 27 milyar parametre. Yanlış çevirebilir, kişisel bilgi yazma. Resmî çeviri yerine geçmez.")));
   cizen("ceviri", ceviriCiz);
   return kok;
 }

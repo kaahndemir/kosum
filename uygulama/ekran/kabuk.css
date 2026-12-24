@@ -4,8 +4,9 @@
 .ust-sol{display:flex;align-items:center;gap:10px;min-width:0}
 .marka{display:flex;align-items:center;gap:10px;min-width:0}
 .marka svg.merakli{width:44px;height:44px;margin:0 -2px}
-.marka b{display:block;font-size:24px;line-height:1.1;font-weight:700;letter-spacing:-.02em}
-.marka span{display:block;font-size:11px;line-height:1.3;color:var(--text-3)}
+/* Yazının bir hücresi 2 piksel. Alttaki boşluk ş harfinin kuyruğudur, kulüp adı ona yaslanır. */
+.kosum-yazi{display:block;width:84px;height:28px;fill:currentColor}
+.marka span{display:block;margin-top:-1px;font-size:11px;line-height:1.3;color:var(--text-3)}
 .seg{display:flex;gap:2px;padding:3px;background:var(--raised);border-radius:9px}
 .seg button{display:flex;gap:7px;align-items:center;justify-content:center;height:32px;min-width:104px;padding:0 14px;border:0;border-radius:var(--r-s);background:transparent;color:var(--text-2);font-weight:500}
 .seg button:hover{color:var(--text)}
@@ -74,7 +75,6 @@ main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;position
 @media (max-width:899px){
   :root{--side-w:216px}
   .ust-sol,.marka{gap:6px}
-  .marka b{font-size:22px}
   .marka svg.merakli{width:36px;height:36px}
   .marka span{font-size:10px;line-height:1.25;white-space:nowrap}
   .seg button{min-width:80px;padding:0 8px}
