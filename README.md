@@ -1,11 +1,45 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset=".github/gorsel/afis.png">
-    <img src=".github/gorsel/afis.gif" width="1280" alt="Koşum. Türk yapay zekâ modellerini çalıştıran açık kaynak araç. 42 İstanbul Yapay Zekâ Kulübü.">
-  </picture>
+  <img src=".github/gorsel/kosum-afis.png" width="1280" alt="Koşum, 42 İstanbul Yapay Zekâ Kulübü. Bilge konuşmayı biliyordu, Koşum ona bilgisayarda iş yapmayı öğretti.">
 </p>
 
-**Koşum**, Türk yapay zekâ modelleriyle sohbet etmeni ve çeviri yapmanı sağlayan bir masaüstü uygulaması (İngilizcesi *harness*). İlk olarak TÜBİTAK BİLGEM'in Bilge modelleriyle çalışıyor. 42 İstanbul öğrencilerine ücretsiz, 42 hesabınla girersin.
+<p align="center"><b>TÜBİTAK BİLGEM'in yapay zekâ modeli Bilge'ye bilgisayarında iş yaptıran açık kaynak masaüstü uygulaması.</b></p>
+
+<p align="center">
+  <a href="https://github.com/kaahndemir/kosum/releases/latest"><img alt="Son sürüm" src="https://img.shields.io/github/v/release/kaahndemir/kosum?style=flat-square&label=s%C3%BCr%C3%BCm&color=1f1f1f"></a>
+  <a href="https://github.com/kaahndemir/kosum/actions/workflows/paket.yml"><img alt="Sınavların durumu" src="https://img.shields.io/github/actions/workflow/status/kaahndemir/kosum/paket.yml?branch=main&style=flat-square&label=s%C4%B1navlar"></a>
+  <a href="LICENSE"><img alt="Lisans: MIT" src="https://img.shields.io/github/license/kaahndemir/kosum?style=flat-square&label=lisans&color=1f1f1f"></a>
+</p>
+
+<p align="center">
+  <a href="#kurulum">Kurulum</a> ·
+  <a href="#kullanım">Kullanım</a> ·
+  <a href="#nasıl-çalışıyor">Nasıl çalışıyor</a> ·
+  <a href="#ölçüm">Ölçüm</a> ·
+  <a href="#gizlilik-ve-güvenlik">Gizlilik</a> ·
+  <a href="#katkı">Katkı</a>
+</p>
+
+![Koşum'da Bilge bir C dosyasındaki sonsuz döngüyü düzeltiyor, programı derleyip çalıştırıyor](.github/gorsel/is-basinda.gif)
+
+## Neden Koşum?
+
+Bilge konuşmayı bilen bir model. Kodundaki hatayı sorduğunda nasıl düzelteceğini anlatır, ama dosyanı göremez, değiştiremez ve programını çalıştıramaz. Kopyalamak, kaydetmek, derlemek ve denemek sana kalır.
+
+Koşum, Bilge'ye bilgisayarında iş yapabileceği araçları verir. İngilizcede bu tür uygulamalara *harness* deniyor. "Derle ve çalıştır" dediğinde aradaki fark şu:
+
+| Bilge tek başına | Bilge, Koşum'da |
+| --- | --- |
+| ![Bilge kodu kaydetmeni, klasöre gitmeni ve komutu çalıştırmanı söylüyor](.github/gorsel/bilge-tek-basina.png) | ![Bilge programı kendisi derleyip çalıştırıyor, çıktıda 5 4 3 2 1 görünüyor](.github/gorsel/bilge-kosumda.png) |
+| Ne yapman gerektiğini anlatır. | İşi yapar, sonucunu gösterir. |
+
+## Özellikler
+
+- **Dosyalarınla çalışır:** Seçtiğin klasördeki dosyaları okur, yenisini yazar, var olanı düzeltir.
+- **Komut çalıştırır:** Derler, programı açar, git ve arşiv işlerini yapar. Her komuttan önce sana sorar.
+- **Yazdığını denetler:** C, Python ve kabuk dosyalarının söz dizimine hemen bakılır. Hata varsa Bilge görür ve düzeltmeyi dener.
+- **Subject özetler:** İngilizce proje metnini okuyup Türkçe anlatır.
+- **Çevirir:** Türkçe ve İngilizce arasında 27 milyar parametreli Bilge çeviri modelini kullanır.
+- **Ekran kartı istemez:** Modeller kulübün sunucusunda çalışır. Linux, Mac ve Windows'ta yönetici izni olmadan kurulur.
 
 ## Kurulum
 
@@ -37,12 +71,19 @@ curl -fsSL https://github.com/kaahndemir/kosum/releases/latest/download/kur.sh |
 
 Mac'te uygulamanın kendisi (yaklaşık 250 MB) yine ev klasöründe durur.
 
-## Neler yapar?
+## Kullanım
+
+Koşum'u aç, 42 hesabınla gir, sağ üstten çalışma klasörünü seç ve ne istediğini yaz. Kısa ve tek işlik cümleler en iyi sonucu verir:
+
+```text
+geri_sayim.c sonsuz döngüye giriyor, 5'ten 1'e kadar saymalı. Düzelt.
+derle ve çalıştır
+subject.txt'yi Türkçe özetle
+```
 
 | Sohbet | Çeviri |
 | --- | --- |
-| ![C dilinde pointer sorusuna verilen Türkçe cevap](.github/gorsel/sohbet.png) | ![Türkçe metnin İngilizce çevirisi](.github/gorsel/ceviri.png) |
-| Türkçe soru sor, örnekle anlatsın. İstersen dosya yazar, komut çalıştırır. | Türkçe ve İngilizce arasında çevirir. |
+| ![Bilge subject.txt dosyasını okuyup Türkçe özetliyor](.github/gorsel/sohbet.png) | ![Türkçe metnin İngilizce çevirisi](.github/gorsel/ceviri.png) |
 
 Terminalden de kullanabilirsin:
 
@@ -51,14 +92,52 @@ kosum sor "C dilinde pointer nedir?"
 kosum cevir "Kulübümüz her pazar buluşuyor."
 ```
 
-Cevaplar yanlış olabilir. Bilge-9B küçük bir model, uzun kod işlerinde zorlanır.
+## Nasıl çalışıyor?
 
-## Bilmen gerekenler
+```mermaid
+%%{init: {"theme": "neutral"}}%%
+flowchart LR
+  A[Sen] -->|cümle| B[Koşum]
+  B -->|cümle ve klasör bilgisi| C[Bilge]
+  C -->|okuma, yazma, komut isteği| B
+  B -->|izin verirsen| D[Dosyalar ve terminal]
+  D -->|sonuç ya da hata| B
+```
+
+Koşum, açık kaynak [OpenCode](https://github.com/anomalyco/opencode) motorunun üzerine kurulu. Bilge'nin bu motorla iş yapabilmesi için şunları ekledik:
+
+1. **Bilge'nin yazabildiği bir iş dili.** Küçük modeller araç çağırmak için gereken biçimi sık sık bozuyor. Bilge dosyayı ve komutu düz metin olarak yazıyor, [`sunucu/blok.mjs`](sunucu/blok.mjs) bunu gerçek işleme çeviriyor.
+2. **Eğitim.** Bilge'nin açık sohbet sürümünü bu dille, öğrenci işlerinden 1.692 örnekle eğittik. Örnekleri açık bir model olan Gemma 4 ile hazırladık.
+3. **Ortam bilgisi.** Bilge hangi klasörde ve hangi işletim sisteminde olduğunu, klasördeki dosyaları baştan biliyor.
+4. **Denetim.** Yazılan dosyadaki hata Bilge'ye geri gösteriliyor. Aynı adımı yinelerse uyarılıyor.
+5. **Uygulamanın kendisi.** Pencere, 42 girişi, izin soruları, çeviri, kurulum ve güncelleme.
+
+## Ölçüm
+
+Bilge'ye 73 öğrenci işi verdik, her birini üç kez denettik ve sonucu programla kontrol ettik: dosya gerçekten düzeldi mi, program doğru çıktıyı verdi mi? Bu işlerin soruları eğitim örneklerinde yer almıyor.
+
+| İş | Önce (v0.3.1) | Şimdi (v0.3.3) |
+| --- | ---: | ---: |
+| Terminal işleri | 2 / 21 | **17 / 21** |
+| Dosya okuyup cevaplama | 15 / 18 | **17 / 18** |
+| Derleme | 13 / 18 | **16 / 18** |
+| Birkaç adımlı işler | 4 / 15 | **12 / 15** |
+| Hata düzeltme | 0 / 24 | **12 / 24** |
+| Sohbette kod yazma | 0 / 12 | **9 / 12** |
+| Soru cevaplama | 41 / 63 | **54 / 63** |
+| Sıfırdan dosya yazma | 4 / 48 | **15 / 48** |
+| **Toplam** | **79 / 219** | **152 / 219** |
+
+"Önce" sütununda Bilge-9B-Talimat, "Şimdi" sütununda onun üzerine eğittiğimiz sürüm çalışıyor. Ölçüm 25 Aralık 2026'da yapıldı.
+
+**Sınırları:** Bilge-9B küçük bir model. `ft_split` ve `get_next_line` gibi zor C işlerini sıfırdan yazamıyor, bazen bitmemiş bir işe "düzelttim" diyebiliyor. Sonucu kendin derleyip dene.
+
+## Gizlilik ve güvenlik
 
 - Yalnız ana kampüsü 42 İstanbul olan hesaplar girebilir. 42 profilinden yalnız kullanıcı adın, kampüsün ve profil fotoğrafın kullanılır.
 - Soruların cevaplanmak için kulübün model sunucusuna gider, orada saklanmaz. Sohbet geçmişin kendi bilgisayarında, `.kosum` klasöründe kalır.
-- Koşum yalnız kendi bilgisayarından açılır. Aynı bilgisayarda başka bir hesapla oturum açan biri ona ulaşamaz.
 - Komut çalıştırmadan önce sana sorar. Seçtiğin klasörün içine dosya yazarken sormaz, dışına çıkmak isterse sorar ya da durur.
+- Koşum yalnız kendi bilgisayarından açılır. Aynı bilgisayarda başka bir hesapla oturum açan biri ona ulaşamaz.
 - Model sunucusu kulübün imkânlarıyla açık. Kapalı olduğu saatlerde cevap gelmez.
 
 ## Güncelleme ve kaldırma
@@ -106,10 +185,9 @@ Kurarken `github.com` ve `registry.npmjs.org`, kullanırken `yz.derlem.org` ve `
 
 </details>
 
-<details>
-<summary><b>Nasıl çalışıyor, nasıl katkı verilir?</b></summary>
+## Katkı
 
-Açık kaynak [OpenCode](https://github.com/anomalyco/opencode) üzerine kurulu. Pencere Electron ile açılıyor. Arayüzü, 42 girişini, çeviriyi ve kurulumu biz yazdık.
+Hata bildirmek ve öneride bulunmak için [sorun aç](https://github.com/kaahndemir/kosum/issues/new/choose). Kodla katkı vermek istersen depoyu çatalla, değişikliğini yap ve bir çekme isteği gönder.
 
 | Klasör | İçinde ne var? |
 | --- | --- |
@@ -118,13 +196,9 @@ Açık kaynak [OpenCode](https://github.com/anomalyco/opencode) üzerine kurulu.
 | `sunucu/` | Model sunucusunun önündeki 42 girişi ve modelin yazdığı düz blokları araç çağrısına çeviren kısım. Anahtarlar bu repoda yoktur. |
 | `deneme/` | Sınavlar. Sahte bir 42 ve sahte bir modelle çalışır. |
 
-Her değişiklik Windows, Mac ve Linux makinelerinde baştan kurulur, penceresi açılıp denenir ve kaldırılır. `v1.2.3` biçiminde bir etiket gönderilince, hepsi geçerse yeni sürüm yayımlanır.
+Her değişiklik Windows, Mac ve Linux makinelerinde baştan kurulur, penceresi açılıp denenir ve kaldırılır. Göndermeden önce hızlı sınavı koş: `node deneme/sunucu.mjs`
 
-Hızlı sınav: `node deneme/sunucu.mjs`
-
-</details>
-
-## Lisans
+## Lisans ve teşekkür
 
 Kod [MIT](LICENSE) lisanslı. Meraklı maskotu ve kulüp adı bu lisansa dahil değil. [Bilge ile geliştirilmiştir](https://bilge.gov.tr/license). Modeller [Bilge lisansıyla](https://bilge.gov.tr/license) kullanılıyor: çeviride [Bilge-gemma3-27B-translate](https://huggingface.co/BILGEM-AI/Bilge-gemma3-27b-translate), sohbette bağımsız bir geliştiricinin Bilge-9B üzerine eğittiği [Bilge-9B-Talimat](https://huggingface.co/DenizDius/Bilge-9B-Talimat) ve onun üzerine kulübün öğrenci işleri için eğittiği sürüm. Kullanılan öteki parçalar [UCUNCU-TARAF.md](UCUNCU-TARAF.md) içinde.
 
