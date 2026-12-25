@@ -1,7 +1,7 @@
-// Model sunucusunun giriş kapısı: 42 İstanbul hesabıyla giriş yapanı tanır, modellere yalnız onları geçirir.
+// Model sunucusunun giriş kapısı: 42 İstanbul ya da 42 Kocaeli hesabıyla giriş yapanı tanır, modellere yalnız onları geçirir.
 // Yazışma saklamaz. Yalnız toplam istek ve farklı kişi sayısını tutar.
 // Ayarlar: ADRES, KAPI, SIR (gizli dosyaların klasörü: ft-uid, ft-secret, imza, anahtar), FT_KOK, SOHBET, CEVIRI,
-// KAMPUS (ana kampüsün 42 numarası, 49 = 42 İstanbul, 0 = bütün kampüsler)
+// KAMPUS (kabul edilen ana kampüslerin 42 numaraları, virgülle; 49 = 42 İstanbul, 50 = 42 Kocaeli, 0 = bütün kampüsler)
 import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import crypto from "node:crypto";
 // BLOK=1: sohbet modeli araç çağrısını düz bloklarla yazar (blok.mjs bu dosyanın yanında durur). Uygulama farkı görmez, güncellemesi gerekmez.
 const BLOK = process.env.BLOK === "1" ? await import("./blok.mjs") : null;
@@ -9,11 +9,11 @@ const E = process.env, ADRES = E.ADRES || "https://yz.derlem.org", KAPI = +(E.KA
 const FT = E.FT_KOK || "https://api.intra.42.fr", SOHBET = E.SOHBET || "http://127.0.0.1:8000/v1", CEVIRI = E.CEVIRI || "http://127.0.0.1:8001/v1";
 const oku = (a) => fs.readFileSync(path.join(SIR, a), "utf8").trim();
 const UID = oku("ft-uid"), GIZLI = oku("ft-secret"), IMZA = oku("imza"), ANAHTAR = oku("anahtar"), DONUS = ADRES + "/donus";
-const OMUR = 72 * 3600e3, CEREZ = ADRES.startsWith("https") ? "__Host-giris" : "giris", KAMPUS = +(E.KAMPUS || 49);
+const OMUR = 72 * 3600e3, CEREZ = ADRES.startsWith("https") ? "__Host-giris" : "giris", KAMPUS = (E.KAMPUS || "49,50").split(",").map(Number);
 // Bir kişinin aynı anda açabileceği istek. Çeviri modelinin yeri daha az.
 const SINIR = { [SOHBET]: 3, [CEVIRI]: 1 };
 const ALANLAR = new Set(["model", "messages", "tools", "tool_choice", "parallel_tool_calls", "stream", "stream_options", "temperature", "top_p", "stop", "seed", "max_tokens", "presence_penalty", "frequency_penalty", "repeat_penalty", "chat_template_kwargs"]);
-if (!Number.isInteger(KAMPUS)) { console.error("KAMPUS bir sayı olmalı"); process.exit(1); }
+if (!KAMPUS.every(Number.isInteger) || (KAMPUS.includes(0) && KAMPUS.length > 1)) { console.error("KAMPUS virgülle ayrılmış sayılar olmalı, 0 tek başına yazılır"); process.exit(1); }
 const imza = (s) => crypto.createHmac("sha256", IMZA).update(s).digest("base64url");
 const esit = (a, b) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 const paketle = (tur, o) => { const g = Buffer.from(JSON.stringify(o)).toString("base64url"); return g + "." + imza(tur + "." + g); };
@@ -38,7 +38,7 @@ async function donus(q, r, u) {
   const m = await fetch(FT + "/v2/me", { headers: { authorization: "Bearer " + (await t.json()).access_token, "user-agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(15e3) });
   if (!m.ok) { console.error("42 kisi", m.status); return git({ hata: "42" }); }
   const { login, campus_users, image } = await m.json(); if (!/^[a-z0-9_-]{1,40}$/i.test(login || "")) return git({ hata: "42" });
-  if (KAMPUS && !(Array.isArray(campus_users) && campus_users.some((k) => k.campus_id === KAMPUS && k.is_primary))) return git({ hata: "kampus" });
+  if (KAMPUS[0] && !(Array.isArray(campus_users) && campus_users.some((k) => KAMPUS.includes(k.campus_id) && k.is_primary))) return git({ hata: "kampus" });
   const tek = crypto.randomBytes(24).toString("base64url"); kodlar.set(tek, { o: d.o, login, resim: resim(image), b: Date.now() + 60e3 }); git({ kod: tek });
 }
 async function model(q, r, hedef, yol) {

@@ -21,7 +21,7 @@ export const ORNEKLER = [
 ];
 
 export const GIRIS_HATASI = {
-  kampus: "Bu uygulama 42 İstanbul öğrencileri için. Hesabının ana kampüsü 42 İstanbul görünmüyor.",
+  kampus: "Bu uygulama 42 İstanbul ve 42 Kocaeli öğrencileri için. Hesabının ana kampüsü ikisinden biri görünmüyor.",
   sure: "Giriş süresi doldu. Yeniden dene.",
   sunucu: "Kulübün sunucusuna ulaşılamadı. Biraz sonra yeniden dene.",
   42: "42 şu an cevap vermedi. Biraz sonra yeniden dene.",

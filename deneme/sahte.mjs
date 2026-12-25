@@ -5,10 +5,10 @@
 import http from "node:http";
 
 http.createServer((q, r) => { const u = new URL(q.url, "http://x");
-  if (u.pathname === "/oauth/authorize") { r.writeHead(302, { location: u.searchParams.get("redirect_uri") + "?" + new URLSearchParams(u.searchParams.has("ret") ? { error: "access_denied", state: u.searchParams.get("state") } : { code: u.searchParams.has("baska") ? "k2" : "k1", state: u.searchParams.get("state") }) }); return r.end(); }
+  if (u.pathname === "/oauth/authorize") { r.writeHead(302, { location: u.searchParams.get("redirect_uri") + "?" + new URLSearchParams(u.searchParams.has("ret") ? { error: "access_denied", state: u.searchParams.get("state") } : { code: u.searchParams.has("baska") ? "k2" : u.searchParams.has("kocaeli") ? "k3" : "k1", state: u.searchParams.get("state") }) }); return r.end(); }
   let b = ""; q.on("data", (x) => b += x).on("end", () => { r.setHeader("content-type", "application/json");
-    if (u.pathname === "/oauth/token") { const p = new URLSearchParams(b); if (!["k1", "k2"].includes(p.get("code")) || p.get("client_secret") !== "gizli") { r.statusCode = 401; return r.end("{}"); } return r.end(JSON.stringify({ access_token: p.get("code") })); }
-    const baska = q.headers.authorization === "Bearer k2"; r.end(JSON.stringify({ login: baska ? "misafir" : "deneme42", image: baska || process.env.RESIM === "yok" ? null : { link: "https://cdn.intra.42.fr/users/x/deneme42.jpg", versions: { small: "https://cdn.intra.42.fr/users/x/small_deneme42.jpg" } }, campus_users: [{ campus_id: 49, is_primary: !baska }, { campus_id: 1, is_primary: baska }] })); }); }).listen(+(process.env.SAHTE_42 || 9042), "127.0.0.1");
+    if (u.pathname === "/oauth/token") { const p = new URLSearchParams(b); if (!["k1", "k2", "k3"].includes(p.get("code")) || p.get("client_secret") !== "gizli") { r.statusCode = 401; return r.end("{}"); } return r.end(JSON.stringify({ access_token: p.get("code") })); }
+    const baska = q.headers.authorization === "Bearer k2", kocaeli = q.headers.authorization === "Bearer k3"; r.end(JSON.stringify({ login: baska ? "misafir" : "deneme42", image: baska || process.env.RESIM === "yok" ? null : { link: "https://cdn.intra.42.fr/users/x/deneme42.jpg", versions: { small: "https://cdn.intra.42.fr/users/x/small_deneme42.jpg" } }, campus_users: [{ campus_id: kocaeli ? 50 : 49, is_primary: !baska }, { campus_id: 1, is_primary: baska }] })); }); }).listen(+(process.env.SAHTE_42 || 9042), "127.0.0.1");
 
 const metni = (m) => (typeof m?.content === "string" ? m.content : (m?.content || []).map((p) => p.text || "").join(""));
 const bekle = (ms) => new Promise((t) => setTimeout(t, ms));

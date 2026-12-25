@@ -134,7 +134,7 @@ Bilge'ye 73 öğrenci işi verdik, her birini üç kez denettik ve sonucu progra
 
 ## Gizlilik ve güvenlik
 
-- Yalnız ana kampüsü 42 İstanbul olan hesaplar girebilir. 42 profilinden yalnız kullanıcı adın, kampüsün ve profil fotoğrafın kullanılır.
+- Yalnız ana kampüsü 42 İstanbul ya da 42 Kocaeli olan hesaplar girebilir. 42 profilinden yalnız kullanıcı adın, kampüsün ve profil fotoğrafın kullanılır.
 - Soruların cevaplanmak için kulübün model sunucusuna gider, orada saklanmaz. Sohbet geçmişin kendi bilgisayarında, `.kosum` klasöründe kalır.
 - Komut çalıştırmadan önce sana sorar. Seçtiğin klasörün içine dosya yazarken sormaz, dışına çıkmak isterse sorar ya da durur.
 - Koşum yalnız kendi bilgisayarından açılır. Aynı bilgisayarda başka bir hesapla oturum açan biri ona ulaşamaz.
@@ -180,7 +180,7 @@ Kurarken `github.com` ve `registry.npmjs.org`, kullanırken `yz.derlem.org` ve `
 - **Eski sürümde "login keyring" yazan bir pencere çıkıyordu:** Onu tarayıcı soruyordu. Yeni sürüm kendi penceresinde açılıyor, kurulum satırını yeniden çalıştır.
 - **Mac'te açılmıyor:** Koşum'u yukarıdaki satırla kur. Tarayıcıdan indirilen dosyayı Mac engeller.
 - **Koşum açık, cevap yok:** [Sunucunun durumuna](https://yz.derlem.org/saglik) bak. Sayfa açılmıyorsa sunucu kapalıdır.
-- **"Ana kampüsün 42 İstanbul görünmüyor" yazıyor:** Intra profilindeki kampüsü kontrol et.
+- **Girişte ana kampüsünle ilgili bir uyarı çıkıyor:** Koşum 42 İstanbul ve 42 Kocaeli öğrencilerine açık. Intra profilindeki ana kampüsü kontrol et.
 - **Başka bir şey:** [Sorun bildir](https://github.com/kaahndemir/kosum/issues/new/choose).
 
 </details>

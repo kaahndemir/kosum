@@ -31,6 +31,7 @@ try {
   bak("çalınan kod başka ekranda işe yaramaz", (await jetonAl(kod, "baska")).status === 400);
   bak("kod ikinci kez kullanılamaz", (await jetonAl(kod)).status === 400);
   const z = await giris((x) => x, "&baska=1"); bak("başka kampüs reddedilir", new URL(yer(z.e)).searchParams.get("hata") === "kampus");
+  const ko = await giris((x) => x, "&kocaeli=1"); bak("42 Kocaeli kabul edilir", (await jetonAl(new URL(yer(ko.e)).searchParams.get("kod"))).status === 200);
   const v = await giris((x) => x, "&ret=1"); bak("iptal uygulamaya döner", new URL(yer(v.e)).searchParams.get("hata") === "iptal");
   const y = await giris(), j = await (await jetonAl(new URL(yer(y.e)).searchParams.get("kod"))).json();
   bak("giriş tamam, ad ve fotoğraf adresi döner", j.login === "deneme42" && j.resim === "https://cdn.intra.42.fr/users/x/small_deneme42.jpg" && j.bitis > Date.now());
