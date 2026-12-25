@@ -18,7 +18,7 @@ http.createServer((q, r) => { let b = ""; q.on("data", (x) => b += x).on("end", 
   if (q.headers.authorization !== "Bearer modelanahtari") { r.statusCode = 401; return r.end("{}"); }
   if (q.url.endsWith("/models")) { r.setHeader("content-type", "application/json"); return r.end('{"data":[{"id":"sahte-model"}]}'); }
   const j = JSON.parse(b); if (j.n_cmpl || j.n) { r.statusCode = 500; return r.end("{}"); }
-  const ms = j.messages || [], son = ms.at(-1), kul = metni([...ms].reverse().find((m) => m.role === "user")), e = (t) => kul.includes("[" + t + "]"), id = "c" + ++sayac;
+  const ms = j.messages || [], son = ms.at(-1), sonucMu = (m) => m?.role === "tool" || (m?.role === "user" && /^\[(Komutun çıktısı|Dosyanın içeriği|Sonuç)\]\n/.test(metni(m))), kul = metni([...ms].reverse().find((m) => m.role === "user" && !sonucMu(m))), e = (t) => kul.includes("[" + t + "]"), id = "c" + ++sayac;
   const baslikMi = /title generator/i.test(metni(ms.find((m) => m.role === "system")));
   let kapali = false; r.on("close", () => { kapali = !r.writableFinished; });
   const hata = (kod, mesaj) => { r.writeHead(kod, { "content-type": "application/json" }); r.end(JSON.stringify({ error: { message: mesaj, code: kod } })); };
@@ -27,8 +27,10 @@ http.createServer((q, r) => { let b = ""; q.on("data", (x) => b += x).on("end", 
   const akit = async (metin, parca = 8, ara = 15) => { for (let i = 0; i < metin.length && !kapali; i += parca) { yaz({ content: metin.slice(i, i + parca) }); await bekle(ara); } };
   if (baslikMi) { await akit("Deneme sohbeti başlığı"); return bitir(); }
   // Eklentinin komuta eklediği satır modele dönen geçmişte görünmemeli.
-  if (son?.role === "tool" && !e("dongu")) { await akit((JSON.stringify(ms).includes("kosum:") ? "ONEK SIZDI " : "") + "Araç sonucu alındı: " + metni(son).slice(0, 80)); return bitir(); }
+  if (sonucMu(son) && !e("dongu")) { await akit((JSON.stringify(ms).includes("kosum:") ? "ONEK SIZDI " : "") + "Araç sonucu alındı: " + metni(son).slice(0, 80)); return bitir(); }
   const arac = async (ad, args) => {
+    // Blok kipinde istekte araç tanımı yoktur, model aynı işi düz blokla ister.
+    if (!j.tools?.length) { await akit(ad === "bash" ? "```komut\n" + args.command + "\n```\n" : ad === "read" ? "```oku\n" + args.filePath + "\n```\n" : ad === "write" ? "```dosya " + args.filePath + "\n" + args.content + "\n```\n" : "blokta olmayan araç: " + ad); return bitir(); }
     const n = id + "_" + Date.now();
     yaz({ role: "assistant", content: null, tool_calls: [{ index: 0, id: "call_" + n, type: "function", function: { name: ad, arguments: "" } }] });
     yaz({ tool_calls: [{ index: 0, function: { arguments: JSON.stringify(args) } }] });

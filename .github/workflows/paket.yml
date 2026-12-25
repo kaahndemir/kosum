@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: Giriş kapısı sınavı
         timeout-minutes: 3
-        run: node deneme/sunucu.mjs
+        run: node deneme/sunucu.mjs && node deneme/blok.mjs
       - name: Betikleri denetle
         timeout-minutes: 2
         run: shellcheck -S warning paketle.sh paket/kur.sh paket/kosum deneme/ortak-bilgisayar.sh
@@ -153,9 +153,9 @@ jobs:
           path: goruntu/
           if-no-files-found: ignore
       - name: Motoru kurulan OpenCode ile dene (Linux, Mac)
-        timeout-minutes: 4
+        timeout-minutes: 8
         if: runner.os != 'Windows'
-        run: KOSUM_OPENCODE="$HOME/.kosum/program/opencode" node deneme/motor.mjs
+        run: export KOSUM_OPENCODE="$HOME/.kosum/program/opencode"; node deneme/motor.mjs && BLOK=1 node deneme/motor.mjs
       - name: Üstüne kur, bozuk paketi dene, kaldır
         timeout-minutes: 9
         run: node deneme/kurulum.mjs ustune

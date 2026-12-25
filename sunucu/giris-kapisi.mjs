@@ -3,6 +3,8 @@
 // Ayarlar: ADRES, KAPI, SIR (gizli dosyaların klasörü: ft-uid, ft-secret, imza, anahtar), FT_KOK, SOHBET, CEVIRI,
 // KAMPUS (ana kampüsün 42 numarası, 49 = 42 İstanbul, 0 = bütün kampüsler)
 import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import crypto from "node:crypto";
+// BLOK=1: sohbet modeli araç çağrısını düz bloklarla yazar (blok.mjs bu dosyanın yanında durur). Uygulama farkı görmez, güncellemesi gerekmez.
+const BLOK = process.env.BLOK === "1" ? await import("./blok.mjs") : null;
 const E = process.env, ADRES = E.ADRES || "https://yz.derlem.org", KAPI = +(E.KAPI || 8080), SIR = E.SIR || "/workspace/sir";
 const FT = E.FT_KOK || "https://api.intra.42.fr", SOHBET = E.SOHBET || "http://127.0.0.1:8000/v1", CEVIRI = E.CEVIRI || "http://127.0.0.1:8001/v1";
 const oku = (a) => fs.readFileSync(path.join(SIR, a), "utf8").trim();
@@ -51,9 +53,11 @@ async function model(q, r, hedef, yol) {
     if (!j || !Array.isArray(j.messages)) return json(r, 400, { error: { message: "hatalı istek" } });
     for (const a of Object.keys(j)) if (!ALANLAR.has(a)) delete j[a]; j.max_tokens = Math.min(+j.max_tokens > 0 ? +j.max_tokens : 1200, 1500);
     istek++; kisiler.add(imza("kisi." + k.l));
-    const c = await fetch(hedef + yol, { method: "POST", headers: { authorization: "Bearer " + ANAHTAR, "content-type": "application/json" }, body: JSON.stringify(j), signal: kes.signal });
+    const cevir = BLOK && hedef === SOHBET && j.stream && j.tools?.length; if (cevir) j = BLOK.istekCevir(j, BLOK.blokYonergesi);
+    const ham = JSON.stringify(j), c = await fetch(hedef + yol, { method: "POST", headers: { authorization: "Bearer " + ANAHTAR, "content-type": "application/json" }, body: ham, signal: kes.signal });
     r.writeHead(c.status, { "content-type": c.headers.get("content-type") || "application/json", "cache-control": "no-store", "x-accel-buffering": "no" });
-    for await (const p of c.body) if (!r.write(p)) await new Promise((t) => { r.once("drain", t); r.once("close", t); });
+    if (cevir && c.ok) await BLOK.blokAkisi(c.body, (s) => r.write(s), ham.length);
+    else for await (const p of c.body) if (!r.write(p)) await new Promise((t) => { r.once("drain", t); r.once("close", t); });
     r.end();
   } finally { const n = acik.get(yer) - 1; n > 0 ? acik.set(yer, n) : acik.delete(yer); }
 }

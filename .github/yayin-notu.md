@@ -1,12 +1,10 @@
-Koşum'un yeni logosu geldi, Bilge de artık nerede çalıştığını biliyor.
+Bilge yazdığı dosyayı artık denetleyip hatasını görüyor.
 
-- Bilge işletim sistemini, çalışma klasörünü, içindeki dosyaların adlarını ve elindeki araçları baştan biliyor. Dosyaları yanlış yere yazma ve olmayan klasör uydurma belirgin biçimde azaldı.
-- Boş ekrandaki örnek sorular, Bilge'nin denemelerde doğru yaptıklarıyla değişti.
-- Çeviri düğmesi "Bilge ile çevir" oldu, modelin adı daha belirgin.
-- Mac'te Finder'dan açılmış pencere, tek satırla güncellerken ve kaldırırken kapanıyor.
-- Linux'ta yöneticinin kurduğu kopya açıkken kendi kopyanı kurunca eski pencere kapanıyor.
-- Mac'te yer yetmeyince gereken yerin tamamı ve başka diske kurma yolu yazıyor.
-- Durdurulan ya da hata veren cevabın ardından gelen yeni cevap yarıda bitmiş görünmüyor.
+- Bilge bir C, Python ya da kabuk dosyası yazınca Koşum söz dizimini hemen denetliyor. Hata varsa Bilge'ye gösteriyor, o da düzeltip yeniden yazıyor. Program çalıştırılmıyor, yalnız denetleniyor.
+- Aynı adımı üst üste yineleyen Bilge'ye bu söyleniyor. Takılıp aynı komutu tekrarlaması azalıyor.
+- Kulübün sunucusundaki Bilge de yenilendi: dosya okuma, derleme ve terminal işlerinde belirgin biçimde daha iyi. Bunun için güncellemen gerekmiyor, eski sürümlerde de çalışıyor.
+
+Bilge bazen yapmadığı işe "düzelttim" diyebiliyor. Sonucu kendin derleyip çalıştır.
 
 Kurmak için [README'deki](https://github.com/kaahndemir/kosum#kurulum) tek satırı çalıştır. Zaten kuruluysa uygulamanın üstünde çıkan "Yeniden başlat" düğmesi yeter, sohbetlerin ve girişin kalır.
 

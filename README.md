@@ -115,7 +115,7 @@ Açık kaynak [OpenCode](https://github.com/anomalyco/opencode) üzerine kurulu.
 | --- | --- |
 | `uygulama/` | Uygulamanın kendisi: pencere, arayüz ve terminal komutu. |
 | `paket/` | Kurulum betikleri. Electron ve OpenCode kurulurken resmî yerinden indirilir, özetleri denetlenir. |
-| `sunucu/` | Model sunucusunun önündeki 42 girişi. Anahtarlar bu repoda yoktur. |
+| `sunucu/` | Model sunucusunun önündeki 42 girişi ve modelin yazdığı düz blokları araç çağrısına çeviren kısım. Anahtarlar bu repoda yoktur. |
 | `deneme/` | Sınavlar. Sahte bir 42 ve sahte bir modelle çalışır. |
 
 Her değişiklik Windows, Mac ve Linux makinelerinde baştan kurulur, penceresi açılıp denenir ve kaldırılır. `v1.2.3` biçiminde bir etiket gönderilince, hepsi geçerse yeni sürüm yayımlanır.

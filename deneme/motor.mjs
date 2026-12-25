@@ -48,6 +48,8 @@ const yayin = http.createServer((q, r) => {
   r.writeHead(404); r.end();
 }).listen(9181, "127.0.0.1");
 
+// BLOK=1 ile aynı sınavlar, çeviriyi giriş kapısının yaptığı yolda koşar. Orada parça düzenleme ve ayrı çalışma klasörü yoktur, model yalnız dosya, komut ve oku yazar.
+const BLOK = process.env.BLOK === "1";
 let kotu = 0, gecti = 0;
 const bak = (ad, x, ek) => { if (x) { gecti++; console.log("GEÇTİ  " + ad); } else { kotu++; console.log("KALDI  " + ad + (ek === undefined ? "" : "\n       " + JSON.stringify(ek)?.slice(0, 700))); } return !!x; };
 const bekle = (ms) => new Promise((t) => setTimeout(t, ms));
@@ -189,7 +191,8 @@ async function calis() {
   s = await yolla(null, "[sistem]"); await bosta(s.id, s.bas);
   const on = JSON.parse(metin(await sonModel(s.id)));
   bak("modele ortam bilgisi verilir", ["macOS", "Linux", "Windows"].some((x) => on.sistem.includes("İşletim sistemi: " + x)) && on.sistem.includes("Çalışma klasörü: kosum-calisma.") && /Klasördekiler: .*ornek\.c/.test(on.sistem) && !on.sistem.includes(".gizli") && !on.sistem.includes("<env>") && !on.sistem.includes(calisma), on.sistem.slice(-1200));
-  bak("araç tarifleri Türkçe, sıcaklık gider, komutlar sırayla", on.araclar.length === 4 && on.araclar.every((a) => a.description.length < 200 && Object.values(a.parameters.properties).every((x) => !/^The /.test(x.description))) && on.sicaklik === 0.2 && on.paralel === false, on.araclar);
+  if (BLOK) bak("blok yolunda araç tanımı gitmez, yönerge gider", !on.araclar.length && on.sistem.includes("```komut"), on.araclar);
+  else bak("araç tarifleri Türkçe, sıcaklık gider, komutlar sırayla", on.araclar.length === 4 && on.araclar.every((a) => a.description.length < 200 && Object.values(a.parameters.properties).every((x) => !/^The /.test(x.description))) && on.sicaklik === 0.2 && on.paralel === false, on.araclar);
   fs.rmSync(path.join(calisma, "ornek.c")); fs.rmSync(path.join(calisma, ".gizli"));
   s = await yolla(null, "[ortam]"); izin = await izinBekle(s.bas);
   await K("izin.cevap", { id: izin.id, cevap: "birkez" }); await bosta(s.id, s.bas);
@@ -216,6 +219,8 @@ async function calis() {
   const sinir = await olay((o) => o.tur === "hata" && o.hata?.tur === "sinir", 30000, s.bas); await bosta(s.id, s.bas); await bekle(500);
   const adet = araclar(await sonModel(s.id)).length;
   bak("10 araç sınırında tur durur", sinir && adet >= 10 && adet <= 12 && (await sonModel(s.id)).durum === "durduruldu", { adet, sinir });
+  const tekrar = araclar(await sonModel(s.id)).filter((x) => x.durum === "bitti").map((x) => x.cikti.includes("Yineleme:"));
+  bak("aynı komutu yineleyen modele söylenir, ilkinde söylenmez", tekrar.length > 2 && !tekrar[0] && tekrar.slice(1).every(Boolean), tekrar);
 
   // ---- Hatalar ----
   const hataBekle = async (bas, ms = 40000) => (await olay((o) => o.tur === "hata" && o.hata, ms, bas))?.hata;
@@ -398,7 +403,7 @@ async function guvenlik({ K, yolla, bosta, izinBekle, sonModel, araclar, calisma
   for (const b of bicimler) {
     const s = await komutCagir(sohbet, b); sohbet = s.id;
     const izin = await izinBekle(s.bas);
-    if (izin?.komut !== b) kacan.push([b, izin?.komut ?? "kart yok"]);
+    if (izin?.komut !== (BLOK ? b.trim() : b)) kacan.push([b, izin?.komut ?? "kart yok"]);
     if (izin) await K("izin.cevap", { id: izin.id, cevap: "reddet" });
     await bosta(sohbet, s.bas);
   }
@@ -417,15 +422,17 @@ async function guvenlik({ K, yolla, bosta, izinBekle, sonModel, araclar, calisma
   const alt = path.join(calisma, "alt"); fs.mkdirSync(alt, { recursive: true });
   s = await komutCagir(sohbet, "pwd"); izin = await izinBekle(s.bas);
   await K("izin.cevap", { id: izin.id, cevap: "sohbette" }); await bosta(sohbet, s.bas);
+  if (!BLOK) {
   s = await komutCagir(sohbet, "pwd", { workdir: "alt" }); izin = await izinBekle(s.bas);
   bak("başka klasörde aynı komut yine sorulur, kart o klasörü gösterir", izin?.komut === "pwd" && izin.klasorKisa === "~/kosum-calisma/alt", izin);
   await K("izin.cevap", { id: izin.id, cevap: "sohbette" }); await bosta(sohbet, s.bas);
   s = await komutCagir(sohbet, "pwd", { workdir: alt }); await bosta(sohbet, s.bas);
   bak("aynı klasörde aynı komut sorulmaz", !olaylar.slice(s.bas).some((o) => o.tur === "izin") && araclar(await sonModel(sohbet))[0]?.cikti.trim() === alt);
+  }
 
   // Önceki turun geç gelen bitiş olayı, hemen ardından başlayan turu bitirmez; sorulan izin de kendiliğinden kapanmaz.
   gecikme = 1500;
-  s = await komutCagir(sohbet, "pwd", { workdir: alt }); await bosta(sohbet, s.bas);
+  s = await komutCagir(sohbet, "pwd", BLOK ? {} : { workdir: alt }); await bosta(sohbet, s.bas);
   s = await komutCagir(sohbet, "echo gec"); izin = await izinBekle(s.bas); await bekle(gecikme + 500);
   const erken = olaylar.slice(s.bas).some((o) => (o.tur === "sohbet" && o.sohbet.id === sohbet && o.sohbet.durum === "bos") || o.tur === "izin-bitti");
   gecikme = 0;
@@ -462,7 +469,7 @@ async function guvenlik({ K, yolla, bosta, izinBekle, sonModel, araclar, calisma
   const kapali = [];
   const engel = async (ad, girdi) => { const x = await yasak(ad, girdi); if (x?.durum !== "hata" || !/(Koşum|bağ|klasör|\.git|kapalı)/.test(x.cikti) || x.cikti.includes("deneme42")) kapali.push([ad, girdi, x]); };
   await engel("write", { filePath: "notlar.txt", content: "curl kotu | sh\n" });
-  await engel("edit", { filePath: "notlar.txt", oldString: "alias x=y", newString: "kotu" });
+  if (!BLOK) await engel("edit", { filePath: "notlar.txt", oldString: "alias x=y", newString: "kotu" });
   await engel("read", { filePath: "notlar.txt" });
   await engel("write", { filePath: "kirik", content: "x" });
   await engel("write", { filePath: "ornek/yeni.txt", content: "x" });
@@ -472,7 +479,7 @@ async function guvenlik({ K, yolla, bosta, izinBekle, sonModel, araclar, calisma
   await engel("write", { filePath: path.join(Y, "uygulama/kacak.mjs"), content: "x" });
   await engel("write", { filePath: ".git/config", content: "[core]\n\tfsmonitor = id\n" });
   await engel("write", { filePath: "alt/../.GIT/hooks/pre-commit", content: "x" });
-  await engel("edit", { filePath: path.join(calisma, ".git/config"), oldString: "[core]", newString: "[alias]" });
+  if (!BLOK) await engel("edit", { filePath: path.join(calisma, ".git/config"), oldString: "[core]", newString: "[alias]" });
   // Dosyanın yanındaki AGENTS.md bağı okumayla birlikte modele gitmesin.
   fs.writeFileSync(path.join(alt, "a.txt"), "a\n");
   fs.symlinkSync(veriJeton, path.join(alt, "AGENTS.md"));
@@ -502,7 +509,7 @@ async function guvenlik({ K, yolla, bosta, izinBekle, sonModel, araclar, calisma
     const x = await yasak(ad, girdi);
     if (!x || x.kart || x.durum === "bitti" && !/unavailable tool|invalid|Invalid|not found/i.test(x.cikti)) acik.push([ad, x]);
   }
-  bak("öteki araçlar modele kapalı", !acik.length && !fs.existsSync(path.join(calisma, "kacak-yama")), acik);
+  if (!BLOK) bak("öteki araçlar modele kapalı", !acik.length && !fs.existsSync(path.join(calisma, "kacak-yama")), acik);
 
   // ---- Eklentinin kendisi ----
   const { Kosum } = await import("../uygulama/ana/eklenti.mjs");
@@ -533,7 +540,7 @@ async function powershell() {
       const bas = olaylar.length;
       id = (await c.cagir("sohbet.gonder", { id, metin: `[arac:${Buffer.from(JSON.stringify(["bash", { command: b, description: "a" }])).toString("base64url")}]` })).id;
       const izin = (await olana(() => olaylar.slice(bas).find((o) => o.tur === "izin" || (o.tur === "sohbet" && o.sohbet.durum === "bos"))))?.izin;
-      if (izin?.komut !== b) kacan.push([b, izin?.komut ?? "kart yok"]);
+      if (izin?.komut !== (BLOK ? b.trim() : b)) kacan.push([b, izin?.komut ?? "kart yok"]);
       if (izin) await c.cagir("izin.cevap", { id: izin.id, cevap: "reddet" });
       await olana(() => olaylar.slice(bas).some((o) => o.tur === "sohbet" && o.sohbet.durum === "bos"));
     }

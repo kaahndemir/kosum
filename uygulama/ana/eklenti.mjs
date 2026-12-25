@@ -1,6 +1,6 @@
 // OpenCode'un içinde çalışan eklenti; motor her açılışta eklenti klasörüne kopyalar. Yalnız Node modülleri kullanır.
 // OpenCode'un tek başına kapatmadığı açıklar burada kapanır: sorulmadan çalışan komut, klasörden kaçan dosya yolu.
-import fs from "node:fs"; import os from "node:os"; import path from "node:path";
+import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import { execFile } from "node:child_process";
 
 const WIN = process.platform === "win32";
 const PS = /^(pwsh|powershell)(\.exe)?$/i;
@@ -77,6 +77,26 @@ export const ortamBilgisi = (klasor, kabuk) => `Çalıştığın yer:
 - Bugün: ${new Date().toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric", weekday: "long" })}.
 - Araçların: read dosya okur, write dosya yazar, edit dosyada parça değiştirir, bash komut çalıştırır. Bunların hepsini yapabilirsin. İzni uygulama kendisi sorar. İnternette arama yapamazsın.`;
 
+// ---- Yazılan dosyanın denetimi ----
+// Dosya yazılınca derleyiciye yalnız söz dizimi baktırılır, program çalıştırılmaz. Hata varsa model hemen görür ve düzeltir.
+const DENETIM = [
+  [/\.c$/i, "cc", (d) => ["-fsyntax-only", "-Wall", "-Wextra", "-fno-diagnostics-show-caret", d]],
+  [/\.py$/i, WIN ? "python" : "python3", (d) => ["-I", "-c", "import ast,sys\ntry: ast.parse(open(sys.argv[1],encoding='utf-8').read())\nexcept SyntaxError as e: print(f'{sys.argv[1]}:{e.lineno}: {e.msg}')", d]],
+  [/\.sh$/i, "bash", (d) => ["-n", d]],
+];
+const kosTek = (komut, arg, klasor) => new Promise((tamam) => execFile(komut, arg, { cwd: klasor, timeout: 6000, maxBuffer: 1 << 20, windowsHide: true, env: { PATH: process.env.PATH, HOME: os.tmpdir(), LC_ALL: "C" } }, (h, o, e) => tamam({ yok: h?.code === "ENOENT" || !!h?.killed, kod: h ? h.code : 0, metin: `${o}${e}` })));
+let derleyiciVar = null; const sonAdim = new Map();
+export async function dosyaDenetimi(klasor, dosya) {
+  const d = DENETIM.find(([u]) => u.test(dosya));
+  if (!d || (WIN && d[1] === "bash")) return "";
+  // Mac'te geliştirici araçları kurulu değilken cc çağırmak kurulum penceresi açar.
+  if (d[1] !== "bash" && process.platform === "darwin") { derleyiciVar ??= (await kosTek("/usr/bin/xcode-select", ["-p"], klasor)).kod === 0; if (!derleyiciVar) return ""; }
+  const s = await kosTek(d[1], d[2](path.relative(klasor, path.resolve(klasor, dosya))), klasor);
+  if (s.yok) return "";
+  const satirlar = s.metin.split("\n").filter((x) => /:\d+:|line \d+|error/i.test(x)).slice(0, 8).map((x) => x.replace(/ \[-W[^\]]*\]$/, "").slice(0, 200));
+  return satirlar.length ? "\nDenetimde çıkan hatalar:\n" + satirlar.join("\n") : "\nDenetim: hata yok.";
+}
+
 export const Kosum = async ({ directory, worktree }) => {
   const kabuk = process.env.KOSUM_KABUK || "";
   const korunan = JSON.parse(process.env.KOSUM_KORU || "[]").map(gercek);
@@ -121,6 +141,15 @@ export const Kosum = async ({ directory, worktree }) => {
         if (tool === "read") yonergeDenetle(args.filePath);
       } else if (tool !== "invalid") throw new Error("Bu araç Koşum'da kapalı.");
     },
+    "tool.execute.after": async ({ tool, args, sessionID }, cikti) => {
+      // Küçük model sonuç alamayınca aynı adımı yineleyebiliyor. İkinci seferde bunu ona söyleriz.
+      const iz = tool + JSON.stringify(args), onceki = sonAdim.get(sessionID); sonAdim.set(sessionID, iz);
+      const ayni = onceki === iz ? "\nBu adımı az önce de aynı biçimde yaptın. Yineleme: başka bir yol dene ya da durumu kullanıcıya anlat." : "";
+      if (ayni && typeof cikti?.output === "string" && ["bash", "read"].includes(tool)) cikti.output += "\n" + ayni.trim();
+      if (!["write", "edit"].includes(tool) || typeof args?.filePath !== "string" || typeof cikti?.output !== "string") return;
+      // OpenCode'un kendi eklediği satırlar yerine tek kısa sonuç kalır.
+      try { cikti.output = cikti.output.split("\n")[0] + (await dosyaDenetimi(directory, args.filePath)) + ayni; } catch {}
+    },
     "tool.definition": async ({ toolID }, tanim) => {
       const a = ARACLAR[toolID];
       if (!a) return;
@@ -132,6 +161,7 @@ export const Kosum = async ({ directory, worktree }) => {
     },
     event: async ({ event }) => {
       const p = event.properties;
+      if (event.type === "session.idle") sonAdim.delete(p.sessionID);
       if (event.type === "permission.asked" && p.permission === "bash") soruldu.add(p.sessionID + " " + p.tool?.callID);
     },
     // Komut başlamadan hemen önce çağrılır. İzni hiç sorulmamış komut, nasıl yazılmış olursa olsun çalışmaz.
