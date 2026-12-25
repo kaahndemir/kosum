@@ -126,6 +126,6 @@ Hızlı sınav: `node deneme/sunucu.mjs`
 
 ## Lisans
 
-Kod [MIT](LICENSE) lisanslı. Meraklı maskotu ve kulüp adı bu lisansa dahil değil. [Bilge ile geliştirilmiştir](https://bilge.gov.tr/license). Modeller [Bilge lisansıyla](https://bilge.gov.tr/license) kullanılıyor: çeviride [Bilge-gemma3-27B-translate](https://huggingface.co/BILGEM-AI/Bilge-gemma3-27b-translate), sohbette bağımsız bir geliştiricinin Bilge-9B üzerine eğittiği [Bilge-9B-Talimat](https://huggingface.co/DenizDius/Bilge-9B-Talimat). Kullanılan öteki parçalar [UCUNCU-TARAF.md](UCUNCU-TARAF.md) içinde.
+Kod [MIT](LICENSE) lisanslı. Meraklı maskotu ve kulüp adı bu lisansa dahil değil. [Bilge ile geliştirilmiştir](https://bilge.gov.tr/license). Modeller [Bilge lisansıyla](https://bilge.gov.tr/license) kullanılıyor: çeviride [Bilge-gemma3-27B-translate](https://huggingface.co/BILGEM-AI/Bilge-gemma3-27b-translate), sohbette bağımsız bir geliştiricinin Bilge-9B üzerine eğittiği [Bilge-9B-Talimat](https://huggingface.co/DenizDius/Bilge-9B-Talimat) ve onun üzerine kulübün öğrenci işleri için eğittiği sürüm. Kullanılan öteki parçalar [UCUNCU-TARAF.md](UCUNCU-TARAF.md) içinde.
 
 Bu bir öğrenci kulübü projesidir. TÜBİTAK'ın ya da 42'nin resmî hizmeti değildir.

@@ -7,7 +7,7 @@ export const SIL_TUSU = MAC ? "⌘ ⌫" : "Del";
 export const METIN_SINIRI = 24000;
 
 export const GIRIS_METNI = "Koşum, 42 İstanbul Yapay Zekâ Kulübü'nün yerli ve milli yapay zekâmız Bilge ile sohbet ve çeviri yapman için hazırladığı bir öğrenci projesidir. Resmî bir TÜBİTAK hizmeti değildir; yapay zekâ yanılabilir, önemli bilgiyi kontrol et.";
-export const HAKKINDA = "Sohbette bağımsız bir geliştiricinin Bilge-9B üzerine eğittiği model, çeviride TÜBİTAK BİLGEM'in Gemma tabanlı Bilge çeviri modeli çalışır. Karşındaki bir insan değil, yapay zekâdır. Cevaplar yanlış, eksik, eski ya da taraflı olabilir; siyasi ve tarihî konularda kesin bilgi sayma, uzman görüşü yerine kullanma.";
+export const HAKKINDA = "Sohbette bağımsız bir geliştiricinin Bilge-9B üzerine eğittiği, kulübün de öğrenci işleri için eğitmeyi sürdürdüğü model, çeviride TÜBİTAK BİLGEM'in Gemma tabanlı Bilge çeviri modeli çalışır. Karşındaki bir insan değil, yapay zekâdır. Cevaplar yanlış, eksik, eski ya da taraflı olabilir; siyasi ve tarihî konularda kesin bilgi sayma, uzman görüşü yerine kullanma.";
 export const MODEL = "Bilge-9B tabanlı";
 export const NOT = "Bilge yanlış cevap verebilir. Kişisel bilgi yazma.";
 export const EV_UYARISI = "Ev klasörün seçili. Bilge bütün dosyalarına erişebilir.";

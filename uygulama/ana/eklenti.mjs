@@ -80,7 +80,7 @@ export const ortamBilgisi = (klasor, kabuk) => `Çalıştığın yer:
 // ---- Yazılan dosyanın denetimi ----
 // Dosya yazılınca derleyiciye yalnız söz dizimi baktırılır, program çalıştırılmaz. Hata varsa model hemen görür ve düzeltir.
 const DENETIM = [
-  [/\.c$/i, "cc", (d) => ["-fsyntax-only", "-Wall", "-Wextra", "-fno-diagnostics-show-caret", d]],
+  [/\.c$/i, "cc", (d) => ["-fsyntax-only", "-Wall", "-Wextra", d]],
   [/\.py$/i, WIN ? "python" : "python3", (d) => ["-I", "-c", "import ast,sys\ntry: ast.parse(open(sys.argv[1],encoding='utf-8').read())\nexcept SyntaxError as e: print(f'{sys.argv[1]}:{e.lineno}: {e.msg}')", d]],
   [/\.sh$/i, "bash", (d) => ["-n", d]],
 ];
@@ -93,8 +93,9 @@ export async function dosyaDenetimi(klasor, dosya) {
   if (d[1] !== "bash" && process.platform === "darwin") { derleyiciVar ??= (await kosTek("/usr/bin/xcode-select", ["-p"], klasor)).kod === 0; if (!derleyiciVar) return ""; }
   const s = await kosTek(d[1], d[2](path.relative(klasor, path.resolve(klasor, dosya))), klasor);
   if (s.yok) return "";
-  const satirlar = s.metin.split("\n").filter((x) => /:\d+:|line \d+|error/i.test(x)).slice(0, 8).map((x) => x.replace(/ \[-W[^\]]*\]$/, "").slice(0, 200));
-  return satirlar.length ? "\nDenetimde çıkan hatalar:\n" + satirlar.join("\n") : "\nDenetim: hata yok.";
+  // Yalnız dosya ve satır gösteren iletiler alınır. Derleyicinin kendi yakınması (tanımadığı ayar gibi) öğrencinin kodunda hata değildir.
+  const satirlar = s.metin.split("\n").filter((x) => /^[^\s|:][^|:]*:(\d+:| line \d+:)/.test(x) && !/ note: /.test(x)).slice(0, 8).map((x) => x.replace(/ \[-W[^\]]*\]$/, "").slice(0, 200));
+  return satirlar.length ? "\nDenetimde çıkan hatalar:\n" + satirlar.join("\n") : (s.kod ? "" : "\nDenetim: hata yok.");
 }
 
 export const Kosum = async ({ directory, worktree }) => {

@@ -1,4 +1,4 @@
-Bilge yazdığı dosyayı artık denetleyip hatasını görüyor.
+Bilge yazdığı dosyayı artık denetleyip hatasını görüyor. v0.3.3, v0.3.2'deki bir hatayı düzeltir: `cc` komutu clang olan bilgisayarlarda (Mac'ler gibi) denetim doğru C dosyasında bile hata var diyordu.
 
 - Bilge bir C, Python ya da kabuk dosyası yazınca Koşum söz dizimini hemen denetliyor. Hata varsa Bilge'ye gösteriyor, o da düzeltip yeniden yazıyor. Program çalıştırılmıyor, yalnız denetleniyor.
 - Aynı adımı üst üste yineleyen Bilge'ye bu söyleniyor. Takılıp aynı komutu tekrarlaması azalıyor.
