@@ -3,9 +3,20 @@ import { spawn } from "node:child_process"; import fs from "node:fs"; import os 
 import { WIN, MAC, EV, AD, YAYIN, PROGRAM, UYGULAMA, KosumHata, gunluk, oku } from "./ortak.mjs";
 
 // GitHub API yerine /latest yönlendirmesi okunur: kampüs tek IP'den çıkıyor, API sınırı dolar.
+// Sürüm ilk adımda çıkmayabilir: depo adresi değişirse /latest önce yeni adrese, oradan sürüme yönlenir.
 export async function sonSurum() {
-  const c = await fetch(YAYIN + "/latest", { redirect: "manual", signal: AbortSignal.timeout(10e3) });
-  return /\/v(\d+\.\d+\.\d+)\/?$/.exec(c.headers.get("location") || "")?.[1] || null;
+  const sinyal = AbortSignal.timeout(10e3);
+  let adres = new URL(YAYIN + "/latest");
+  const kok = adres.origin;
+  for (let adim = 0; adim < 5; adim++) {
+    const hedef = (await fetch(adres, { redirect: "manual", signal: sinyal })).headers.get("location");
+    if (!hedef) return null;
+    adres = new URL(hedef, adres);
+    if (adres.origin !== kok) return null;
+    const surum = /\/v(\d+\.\d+\.\d+)\/?$/.exec(adres.pathname)?.[1];
+    if (surum) return surum;
+  }
+  return null;
 }
 export function yeniMi(yeni, eski) {
   const a = yeni.split(".").map(Number), b = eski.split("-")[0].split(".").map(Number);

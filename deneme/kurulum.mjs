@@ -5,7 +5,7 @@
 //   node deneme/kurulum.mjs betik    kurulum yapmadan: PowerShell adları, sürüm kıyası, süreç süzgeci
 // Geçici bir makinede (CI=true) ya da HOME geçici bir klasöre çevrilmişken çalışır.
 // Ortam: GORUNTU=<klasör> ekran görüntüsü, BEKLENEN_KORUMASIZ=0|1, PAKET=<cikti klasörü>
-import { spawn, spawnSync } from "node:child_process"; import crypto from "node:crypto"; import fs from "node:fs"; import os from "node:os"; import path from "node:path";
+import { spawn, spawnSync } from "node:child_process"; import crypto from "node:crypto"; import fs from "node:fs"; import http from "node:http"; import os from "node:os"; import path from "node:path";
 
 const Y = path.resolve(import.meta.dirname, ".."), WIN = process.platform === "win32", MAC = process.platform === "darwin";
 const EV = os.homedir(), V = path.join(EV, ".kosum"), K = path.join(V, "program"), AD = "Koşum", CI = process.env.CI === "true";
@@ -226,7 +226,18 @@ async function betik() {
   const ps = oku(path.join(Y, "paket/kur.ps1"));
   bak("kur.ps1 C# derlemiyor (Türkçe adlı hesapta patlıyor)", !/^[^#]*Add-Type/m.test(ps));
   bak("kur.ps1 yalnız ASCII", /^[\x00-\x7f]+$/.test(ps));
-  const { yeniMi } = await import("../uygulama/ana/guncelle.mjs");
+  // Sahte yayın sayfası: her adres bir sonrakine yönlendirir, listede olmayan adres 404 verir.
+  const KOK = "http://127.0.0.1:9082", yayin = http.createServer((q, r) => { const h = yol[q.url]; r.writeHead(h ? 302 : 404, h ? { location: h } : {}); r.end(); });
+  let yol = {};
+  await new Promise((t) => yayin.listen(9082, "127.0.0.1", t));
+  process.env.KOSUM_YAYIN = KOK + "/eski";
+  const { yeniMi, sonSurum } = await import("../uygulama/ana/guncelle.mjs");
+  const dene = async (ad, beklenen, yollar) => { yol = yollar; const s = await sonSurum(); bak(ad, s === beklenen, String(s)); };
+  await dene("sürüm tek yönlendirmeden okunur", "9.9.9", { "/eski/latest": KOK + "/eski/tag/v9.9.9" });
+  await dene("adresi değişen yayında sürüm ikinci adımda bulunur", "9.9.9", { "/eski/latest": KOK + "/yeni/latest", "/yeni/latest": "/yeni/tag/v9.9.9" });
+  await dene("dönüp duran yönlendirme sürüm vermez", null, { "/eski/latest": "/yeni/latest", "/yeni/latest": "/eski/latest" });
+  await dene("başka sunucuya yönlendirme kabul edilmez", null, { "/eski/latest": "http://localhost:9082/eski/tag/v9.9.9" });
+  yayin.close(); yayin.closeAllConnections();
   bak("ön sürüm kurulu olana kesin sürüm yeni", yeniMi("0.3.0", "0.3.0-rc1") && !yeniMi("0.3.0", "0.3.0") && !yeniMi("0.2.9", "0.3.0-rc1") && yeniMi("0.3.1", "0.3.0"));
   if (!WIN) {
     const oyala = (yol) => { const p = spawn(process.execPath, ["-e", "setTimeout(() => {}, 30e3)", yol], { stdio: "ignore" }); arka.push(p); return p.pid; };
